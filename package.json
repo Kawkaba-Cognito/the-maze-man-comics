@@ -93,5 +93,8 @@
   ],
   "author": "Kawkaba Cognito",
   "license": "UNLICENSED",
-  "private": true
+  "private": true,
+  "overrides": {
+    "tar": "^8.0.2"
+  }
 }
