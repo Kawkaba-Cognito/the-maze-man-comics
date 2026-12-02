@@ -254,6 +254,7 @@ export default function ProfileScreen() {
     setAppTheme,
     sfxEnabled,
     setSfxEnabled,
+    switchTab,
   } = useApp();
 
   const isAr = currentLang === 'ar';
@@ -322,7 +323,12 @@ export default function ProfileScreen() {
 
   return (
     <div className="nayzak-page" dir={isAr ? 'rtl' : 'ltr'}>
-      <NayzakHeader showLogo showStats showLang />
+      <NayzakHeader
+        title={isAr ? 'إحصائياتي' : 'My Stats'}
+        onBack={() => switchTab('habits')}
+        backLabel={isAr ? 'الرئيسية' : 'Home'}
+        showLang
+      />
 
       <main className="duo-profile-container">
         <section className="lum-catalog-header">

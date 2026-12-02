@@ -1,20 +1,24 @@
 import React, { useState, useCallback, Suspense } from 'react';
 import {
-  Check,
-  CheckCircle,
+  Crown,
+  GearSix,
+  SquaresFour,
+  ArrowLeft,
+  ArrowRight,
+  SpeakerHigh,
+  SpeakerSlash,
+  GlobeSimple,
   Play,
-  Flame,
-  SlidersHorizontal,
-  CaretDown,
+  X,
+  ChartPolar,
+  RocketLaunch,
   Crosshair,
   Target,
-  RocketLaunch,
   Lightning,
   Calculator,
   Timer,
   BookOpenText,
   Eye,
-  SquaresFour,
   TextAa,
   Link as LinkIcon,
   Brain,
@@ -24,32 +28,91 @@ import {
   Swap,
   ArrowsLeftRight,
   Funnel,
-  ChatCircleText,
   PuzzlePiece,
+  Hash,
+  Cube,
+  GridFour,
+  ListNumbers,
+  Shuffle,
+  MaskHappy,
+  MicrophoneStage,
+  ChartLineUp,
+  Lightbulb,
+  Fire,
+  Trophy,
+  ChatCircleText,
   ArrowsClockwise,
-  Compass,
-  Sparkle,
+  UsersThree,
 } from '@phosphor-icons/react';
 import { useApp } from '../../context/AppContext';
-import NayzakHeader from '../shared/NayzakHeader';
-import ClayHero3D from '../shared/ClayHero3D';
 import DomainGameStage from '../../features/training/shared/DomainGameStage';
 import { getLazyGame } from '../../features/training/lazyGames';
+import { getLazyPuzzle } from '../../features/puzzles/lazyGames';
+import { PUZZLE_CONFIGS } from '../../features/puzzles/registry';
 import { EXPERIMENTS } from '../training/trainingExperimentsData';
-import { domainRating, ratingBand } from '../../features/training/rating';
-import { GOALS, GOALS_BY_ID } from '../../features/workout/workoutData';
-import {
-  loadWorkout,
-  ensureToday,
-  savePrefs,
-  markDone,
-  consumeJustCompleted,
-} from '../../features/workout/workoutState';
-import { todayKey } from '../../features/workout/workoutPlan';
+import { lazyWithRetry } from '../../lib/lazyWithRetry';
 
-const WORKOUT_COMPLETE_BONUS = 50;
+const VoidRunnerLazy = lazyWithRetry(
+  () => import('../../features/puzzles/games/void-runner'),
+  'void-runner'
+);
 
-const GAME_ICON_MAP = {
+const CANDY_PALETTE = [
+  '#FF4A5B', // Coral Red
+  '#FFB81C', // Golden Amber
+  '#22C8FF', // Sky Cyan
+  '#2CE66B', // Emerald Green
+  '#A259FF', // Vivid Purple
+  '#FF7B1C', // Juicy Orange
+  '#FF4DB8', // Candy Pink
+];
+
+const DOMAINS_LIST = [
+  {
+    id: 'attention',
+    en: 'Attention',
+    ar: 'الانتباه',
+    Icon: Crosshair,
+    color: '#FF4A5B',
+  },
+  {
+    id: 'speed',
+    en: 'Speed',
+    ar: 'السرعة',
+    Icon: Lightning,
+    color: '#FFB81C',
+  },
+  {
+    id: 'memory',
+    en: 'Memory',
+    ar: 'الذاكرة',
+    Icon: Brain,
+    color: '#22C8FF',
+  },
+  {
+    id: 'language',
+    en: 'Language',
+    ar: 'اللغة',
+    Icon: ChatCircleText,
+    color: '#2CE66B',
+  },
+  {
+    id: 'reasoning',
+    en: 'Reasoning',
+    ar: 'الاستدلال',
+    Icon: PuzzlePiece,
+    color: '#A259FF',
+  },
+  {
+    id: 'flexibility',
+    en: 'Flexibility',
+    ar: 'المرونة',
+    Icon: ArrowsClockwise,
+    color: '#FF7B1C',
+  },
+];
+
+const ICON_MAP = {
   'cancel-task': Crosshair,
   mot: Target,
   'train-switch': RocketLaunch,
@@ -68,154 +131,63 @@ const GAME_ICON_MAP = {
   'mirror-world': Swap,
   'task-switch': ArrowsLeftRight,
   'sort-shift': Funnel,
-};
-
-const DOMAINS_META = {
-  attention: {
-    id: 'attention',
-    en: 'Attention',
-    ar: 'الانتباه',
-    Icon: Crosshair,
-    color: '#D95A3D',
-    softBg: '#FCEBE7',
-    descEn: 'Selective focus & visual scanning',
-    descAr: 'البحث البصري والتركيز الانتقائي',
-  },
-  speed: {
-    id: 'speed',
-    en: 'Speed',
-    ar: 'السرعة',
-    Icon: Lightning,
-    color: '#D9911E',
-    softBg: '#FDF3DF',
-    descEn: 'Rapid processing & reaction timing',
-    descAr: 'سرعة المعالجة وزمن الاستجابة',
-  },
-  memory: {
-    id: 'memory',
-    en: 'Memory',
-    ar: 'الذاكرة',
-    Icon: Brain,
-    color: '#2E5EA8',
-    softBg: '#EBF1FA',
-    descEn: 'Working memory & spatial recall',
-    descAr: 'الذاكرة العاملة والاسترجاع المكاني',
-  },
-  language: {
-    id: 'language',
-    en: 'Language',
-    ar: 'اللغة',
-    Icon: ChatCircleText,
-    color: '#4D8F68',
-    softBg: '#EAF4EE',
-    descEn: 'Word fluency & semantic links',
-    descAr: 'الطلاقة اللغوية والروابط الدلالية',
-  },
-  reasoning: {
-    id: 'reasoning',
-    en: 'Reasoning',
-    ar: 'الاستدلال',
-    Icon: PuzzlePiece,
-    color: '#5B629E',
-    softBg: '#EEEFF8',
-    descEn: 'Rule induction & deductive logic',
-    descAr: 'استنتاج القواعد والتحليل المنطقي',
-  },
-  flexibility: {
-    id: 'flexibility',
-    en: 'Flexibility',
-    ar: 'المرونة',
-    Icon: ArrowsClockwise,
-    color: '#8C5A7E',
-    softBg: '#F4ECF2',
-    descEn: 'Task switching & mental agility',
-    descAr: 'تبديل المهام والمرونة الذهنية',
-  },
-};
-
-const DOMAIN_IDS = ['attention', 'speed', 'memory', 'language', 'reasoning', 'flexibility'];
-
-const GOAL_ICONS = {
-  weak: Crosshair,
-  overall: Brain,
-  focus: Crosshair,
-  memory: Brain,
-  speed: Lightning,
-  solver: PuzzlePiece,
+  sudoku: GridFour,
+  kenken: Calculator,
+  kakuro: ListNumbers,
+  nonogram: GridFour,
+  takuzu: ListNumbers,
+  hitori: Hash,
+  crowns: Crown,
+  bridges: LinkIcon,
+  sliding: Shuffle,
+  blockburst: Cube,
+  flow: LinkIcon,
+  tangram: PuzzlePiece,
+  imposter: MaskHappy,
+  charades: MaskHappy,
+  describeit: MicrophoneStage,
+  wavelength: ChartLineUp,
+  gettoknow: Lightbulb,
+  groupwar: Fire,
+  thewheel: Trophy,
+  'void-runner': RocketLaunch,
 };
 
 const TRAINING_GAMES = EXPERIMENTS.filter(
   (exp) => exp.domainId !== 'puzzles' && exp.gameKey && exp.gameKey !== 'puzzles'
 );
 
-const GAMES_BY_KEY = Object.fromEntries(
-  TRAINING_GAMES.map((exp) => [exp.gameKey, exp])
-);
+const SOLO_PUZZLE_ORDER = [
+  'sudoku',
+  'flow',
+  'tangram',
+  'bridges',
+  'crowns',
+  'sliding',
+  'nonogram',
+  'kenken',
+  'takuzu',
+  'kakuro',
+  'hitori',
+  'blockburst',
+];
 
-const WEEKDAY_EN = ['S', 'M', 'T', 'W', 'T', 'F', 'S'];
-const WEEKDAY_AR = ['ح', 'ن', 'ث', 'ر', 'خ', 'ج', 'س'];
+const SOLO_PUZZLES = SOLO_PUZZLE_ORDER.map((id) =>
+  PUZZLE_CONFIGS.find((p) => p.id === id)
+).filter(Boolean);
 
-function formatTodayLabel(isAr) {
-  try {
-    return new Intl.DateTimeFormat(isAr ? 'ar-EG' : 'en-US', {
-      weekday: 'long',
-      month: 'short',
-      day: 'numeric',
-    }).format(new Date());
-  } catch {
-    return isAr ? 'جلسة اليوم' : 'Today';
-  }
-}
-
-function initWorkoutState() {
-  let st = ensureToday(loadWorkout());
-  if (!st?.prefs || !st?.today?.exercises?.length) {
-    st = savePrefs('overall', 'standard');
-  }
-  return st;
-}
-
-function getLast7Days(history = {}) {
-  const days = [];
-  const now = new Date();
-  for (let offset = 6; offset >= 0; offset -= 1) {
-    const d = new Date(now);
-    d.setDate(now.getDate() - offset);
-    const key = todayKey(d);
-    const rec = history?.[key];
-    const complete = Boolean(rec && rec.total > 0 && rec.done >= rec.total);
-    const partial = Boolean(rec && rec.done > 0 && !complete);
-    days.push({
-      key,
-      dow: d.getDay(),
-      isToday: offset === 0,
-      complete,
-      partial,
-    });
-  }
-  return days;
-}
+const GROUP_GAMES = PUZZLE_CONFIGS.filter((p) => p.category === 'group');
 
 function GameLoading({ isAr }) {
   return (
-    <div
-      style={{
-        position: 'absolute',
-        inset: 0,
-        display: 'flex',
-        flexDirection: 'column',
-        alignItems: 'center',
-        justifyContent: 'center',
-        background: '#F2EEE6',
-        color: '#1B1F24',
-        fontFamily: "'Inter', 'Cairo', system-ui, sans-serif",
-        fontSize: 17,
-        fontWeight: 700,
-        gap: 10,
-      }}
-    >
-      <RocketLaunch size={34} weight="duotone" color="#2F4A6D" aria-hidden="true" />
-      <span>{isAr ? 'جارِ التحميل…' : 'Loading…'}</span>
+    <div className="bb-fullscreen-loader">
+      <div className="bb-loader-cubes" aria-hidden="true">
+        <span style={{ background: '#FF4A5B' }} />
+        <span style={{ background: '#FFB81C' }} />
+        <span style={{ background: '#22C8FF' }} />
+        <span style={{ background: '#2CE66B' }} />
+      </div>
+      <span>{isAr ? 'جارِ التحميل…' : 'LOADING…'}</span>
     </div>
   );
 }
@@ -223,510 +195,535 @@ function GameLoading({ isAr }) {
 export default function HomeScreen() {
   const {
     currentLang,
+    toggleLang,
+    sfxEnabled,
+    setSfxEnabled,
     playSfx,
-    awardPoints,
+    points,
+    globalXP,
     setActiveModalGame,
     switchTab,
   } = useApp();
   const isAr = currentLang === 'ar';
 
+  // Navigation state inside our simple Block-Blast-style arcade shell
+  const [subView, setSubView] = useState('home'); // 'home' | 'training' | 'puzzles' | 'other'
+  const [selectedDomainId, setSelectedDomainId] = useState(null);
+  const [settingsOpen, setSettingsOpen] = useState(false);
+
+  // Active game / puzzle hosts
   const [activeGameKey, setActiveGameKey] = useState(null);
   const [activeGameDomainId, setActiveGameDomainId] = useState('attention');
-  const [activeWorkoutIdx, setActiveWorkoutIdx] = useState(null);
-  const [workoutSt, setWorkoutSt] = useState(() => initWorkoutState());
-  const [showGoalPicker, setShowGoalPicker] = useState(false);
-  const [showWelcome, setShowWelcome] = useState(false);
+  const [activePuzzleKey, setActivePuzzleKey] = useState(null);
+  const [voidRunnerOpen, setVoidRunnerOpen] = useState(false);
 
-  const dismissWelcome = useCallback(() => {
-    playSfx?.('tap');
-    setShowWelcome(false);
-  }, [playSfx]);
+  const displayScore = Math.max(points || 0, globalXP || 0);
+  const BackArrow = isAr ? ArrowRight : ArrowLeft;
 
   const GameView = activeGameKey ? getLazyGame(activeGameKey) : null;
+  const PuzzleView = activePuzzleKey ? getLazyPuzzle(activePuzzleKey) : null;
 
-  const handleLaunchGame = useCallback(
-    (exp, domainId, workoutSlotIdx = null) => {
-      playSfx?.('pop');
-      setActiveWorkoutIdx(workoutSlotIdx);
-      setActiveGameDomainId(domainId || exp.domainId || 'attention');
-      setActiveGameKey(exp.gameKey);
-      setActiveModalGame?.(exp.gameKey);
-    },
-    [playSfx, setActiveModalGame]
-  );
-
-  const handleExitGame = useCallback(() => {
-    if (activeWorkoutIdx != null) {
-      const updated = markDone(activeWorkoutIdx);
-      setWorkoutSt(updated);
-      if (consumeJustCompleted()) {
-        awardPoints?.(WORKOUT_COMPLETE_BONUS);
-        playSfx?.('win');
-      } else {
-        playSfx?.('collect');
-      }
-    } else {
-      playSfx?.('pop');
-    }
-    setActiveWorkoutIdx(null);
+  const closeAllGames = useCallback(() => {
+    playSfx?.('pop');
     setActiveGameKey(null);
+    setActivePuzzleKey(null);
+    setVoidRunnerOpen(false);
     setActiveModalGame?.(null);
-  }, [activeWorkoutIdx, awardPoints, playSfx, setActiveModalGame]);
+  }, [playSfx, setActiveModalGame]);
 
-  const handleChangeGoal = useCallback(
-    (goalId) => {
-      playSfx?.('click');
-      const next = savePrefs(goalId, 'standard');
-      setWorkoutSt(next);
-      setShowGoalPicker(false);
-    },
-    [playSfx]
-  );
+  // ── Full-screen active game hosts ──
+  if (voidRunnerOpen) {
+    return (
+      <div className="pz-studio-game pz-theme-spatial pz-studio-game--void">
+        <Suspense fallback={<GameLoading isAr={isAr} />}>
+          <VoidRunnerLazy onBack={closeAllGames} />
+        </Suspense>
+      </div>
+    );
+  }
+
+  if (activePuzzleKey && PuzzleView) {
+    return (
+      <div className="pz-studio-game pz-theme-spatial" dir={isAr ? 'rtl' : 'ltr'}>
+        <Suspense fallback={<GameLoading isAr={isAr} />}>
+          <PuzzleView onBack={closeAllGames} onSolved={closeAllGames} />
+        </Suspense>
+      </div>
+    );
+  }
 
   if (activeGameKey && GameView) {
     return (
-      <div className="duo-game-modal-host">
+      <div className="duo-game-modal-host" dir={isAr ? 'rtl' : 'ltr'}>
         <DomainGameStage domainId={activeGameDomainId}>
           <Suspense fallback={<GameLoading isAr={isAr} />}>
-            <GameView onBack={handleExitGame} />
+            <GameView onBack={closeAllGames} />
           </Suspense>
         </DomainGameStage>
       </div>
     );
   }
 
-  const today = workoutSt?.today || { exercises: [], done: [], goal: 'overall' };
-  const wkExercises = today.exercises || [];
-  const wkDone = today.done || [];
-  const wkDoneCount = wkDone.filter(Boolean).length;
-  const wkTotal = wkExercises.length || 3;
-  const wkAllDone = wkExercises.length > 0 && wkDoneCount === wkExercises.length;
-  const nextIdx = wkDone.findIndex((d) => !d);
-  const currentGoal = GOALS_BY_ID[today.goal] || GOALS_BY_ID.overall;
-  const last7 = getLast7Days(workoutSt?.history);
-  const todayDateLabel = formatTodayLabel(isAr);
+  // ── 1A. TRAINING -> INSIDE A DOMAIN (THE 3 GAMES) ──
+  if (subView === 'training' && selectedDomainId) {
+    const domain =
+      DOMAINS_LIST.find((d) => d.id === selectedDomainId) || DOMAINS_LIST[0];
+    const DomainIcon = domain.Icon;
+    const domainGames = TRAINING_GAMES.filter((g) => g.domainId === domain.id);
+    const gamePillStyles = [
+      'bb-giant-btn--orange',
+      'bb-giant-btn--green',
+      'bb-giant-btn--blue',
+    ];
 
-  const ratedDomains = DOMAIN_IDS.map((id) => ({
-    id,
-    rating: domainRating(id),
-  })).filter((x) => typeof x.rating === 'number');
+    return (
+      <div className="bb-screen" dir={isAr ? 'rtl' : 'ltr'}>
+        <div className="bb-stage">
+          <header className="bb-topbar">
+            <button
+              type="button"
+              className="bb-icon-pill"
+              onClick={() => {
+                playSfx?.('tap');
+                setSelectedDomainId(null);
+              }}
+              aria-label={isAr ? 'رجوع' : 'Back'}
+            >
+              <BackArrow size={22} weight="bold" />
+            </button>
 
-  const recommendedDomainId =
-    ratedDomains.length > 0
-      ? [...ratedDomains].sort((a, b) => a.rating - b.rating)[0].id
-      : 'attention';
-  const recMeta = DOMAINS_META[recommendedDomainId];
-  const recRating = domainRating(recommendedDomainId);
-  const recBand = recRating != null ? ratingBand(recRating) : null;
-  const recGames = TRAINING_GAMES.filter((g) => g.domainId === recommendedDomainId);
-  const starterGame = recGames[0] || TRAINING_GAMES[0];
-  const RecIcon = recMeta.Icon;
-
-  const nextExercise = wkExercises[nextIdx >= 0 ? nextIdx : 0];
-  const nextExp = nextExercise ? GAMES_BY_KEY[nextExercise.gameKey] : null;
-  const nextTitle = nextExp
-    ? isAr && nextExp.titleAr
-      ? nextExp.titleAr
-      : nextExp.titleEn
-    : nextExercise?.gameName || '';
-  const heroTitle = wkAllDone
-    ? isAr
-      ? 'اكتملت الجلسة'
-      : 'Session Complete'
-    : currentGoal.id === 'overall'
-    ? isAr
-      ? 'ثلاث جولات اليوم'
-      : "Today's 3-Game Mix"
-    : isAr
-    ? currentGoal.ar
-    : currentGoal.en;
-
-  return (
-    <div className="nayzak-page" dir={isAr ? 'rtl' : 'ltr'}>
-      <NayzakHeader showLogo showStats showLang />
-
-      <main className="duo-home-container duo-home-container--wide">
-        {/* Top Greeting & Weekly Rhythm Strip */}
-        <section className="lum-top-bar" aria-label={isAr ? 'نشاط الأسبوع' : 'Weekly activity'}>
-          <div className="lum-top-copy">
-            <span className="lum-date-label">{todayDateLabel}</span>
-            <div className="flex items-center gap-2.5 flex-wrap">
-              <h1 className="lum-screen-title">
-                {isAr ? 'تدريب اليوم' : 'Today'}
-              </h1>
-              {!showWelcome && (
-                <button
-                  type="button"
-                  className="nayzak-help-chip"
-                  onClick={() => {
-                    playSfx?.('tap');
-                    setShowWelcome(true);
-                  }}
-                >
-                  <Sparkle size={12} weight="fill" color="#2F4A6D" aria-hidden="true" />
-                  <span>{isAr ? 'كيف يعمل؟' : 'How it works'}</span>
-                </button>
-              )}
-            </div>
-          </div>
-
-          <div className="lum-rhythm-group">
-            <span className="lum-streak-chip">
-              <Flame size={14} weight="fill" color="#B5482F" aria-hidden="true" />
-              <span>
-                {workoutSt?.streak || 0} {isAr ? 'يوم متتالي' : 'day streak'}
-              </span>
-            </span>
-
-            <div className="ed-week-dots" aria-label={isAr ? 'آخر 7 أيام' : 'Last 7 days'}>
-              {last7.map((d) => (
-                <div
-                  key={d.key}
-                  className={`ed-week-day${d.isToday ? ' is-today' : ''}${
-                    d.complete ? ' is-complete' : d.partial ? ' is-partial' : ''
-                  }`}
-                >
-                  <span className="ed-week-lbl">
-                    {(isAr ? WEEKDAY_AR : WEEKDAY_EN)[d.dow]}
-                  </span>
-                  <span className="ed-week-dot">
-                    {d.complete && <Check size={10} weight="bold" aria-hidden="true" />}
-                  </span>
-                </div>
-              ))}
-            </div>
-          </div>
-        </section>
-
-        {/* Plain-Language Quick Start Guide for First-Time Players */}
-        {showWelcome && (
-          <section className="nayzak-welcome-card" aria-label={isAr ? 'دليل البداية السريع' : 'Quick start guide'}>
-            <div className="nayzak-welcome-top">
-              <h2 className="nayzak-welcome-title">
-                <Sparkle size={15} weight="fill" color="#2F4A6D" aria-hidden="true" />
-                <span>
-                  {isAr ? 'أهلاً بك! هكذا يعمل التطبيق في ٣ خطوات:' : 'New here? How Nayzak Games works:'}
-                </span>
-              </h2>
-              <button
-                type="button"
-                className="nayzak-welcome-dismiss"
-                onClick={dismissWelcome}
-              >
-                {isAr ? 'فهمت ✓' : 'Got it ✓'}
-              </button>
-            </div>
-            <ul className="nayzak-welcome-steps">
-              <li className="nayzak-welcome-step">
-                {isAr
-                  ? '١. اضغط «ابدأ اللعبة» لتجربة ٣ ألعاب قصيرة (دقيقتان لكل لعبة).'
-                  : '1. Tap Start below to play 3 short mini-games (~2 min each).'}
-              </li>
-              <li className="nayzak-welcome-step">
-                {isAr
-                  ? '٢. افتح «المجالات» أسفلاً لتختار أي مهارة وتلعب ألعابها الـ ١٨.'
-                  : '2. Open Domains to pick any skill directly (18 games total).'}
-              </li>
-              <li className="nayzak-welcome-step">
-                {isAr
-                  ? '٣. تفضل اللعب بلا توقيت؟ «الألغاز» فيها ١٩ لغزاً هادئاً.'
-                  : '3. Want no countdown? Puzzles has 19 untimed brain teasers.'}
-              </li>
-            </ul>
-          </section>
-        )}
-
-        {/* 1. Light Clay Studio Daily Session Stage (Interactive 3D Diorama + Gamified Rounds) */}
-        <section
-          className="lum-hero-card lum-hero-card--nayzak clay-hero-studio"
-          aria-label={isAr ? 'تمرين اليوم' : 'Daily Workout'}
-        >
-          <div className="nayzak-hero-stage clay-hero-stage">
-            <div className="nayzak-hero-host-box clay-hero-diorama">
-              <ClayHero3D doneCount={wkDoneCount} playSfx={playSfx} />
+            <div className="bb-topbar-title">
+              <DomainIcon size={24} weight="fill" color={domain.color} />
+              <span>{isAr ? domain.ar : domain.en.toUpperCase()}</span>
             </div>
 
-            <div className="nayzak-hero-stage-copy">
-              <div className="nayzak-hero-top-pills">
-                <span className="nayzak-comic-ribbon">
-                  {wkAllDone
-                    ? isAr
-                      ? 'اكتملت الجلسة ★'
-                      : 'SESSION COMPLETE ★'
-                    : isAr
-                    ? `جولات اليوم · ${wkDoneCount}/${wkTotal}`
-                    : `DAILY QUEST · ${wkDoneCount}/${wkTotal}`}
-                </span>
-
-                <button
-                  type="button"
-                  className="ed-focus-btn"
-                  onClick={() => {
-                    playSfx?.('tap');
-                    setShowGoalPicker((v) => !v);
-                  }}
-                  aria-expanded={showGoalPicker}
-                >
-                  <SlidersHorizontal size={14} weight="bold" aria-hidden="true" />
-                  <span>{isAr ? 'التركيز' : 'Focus'}</span>
-                  <CaretDown size={12} weight="bold" aria-hidden="true" />
-                </button>
-              </div>
-
-              <h2 className="lum-hero-title">{heroTitle}</h2>
-
-              <div className="clay-quest-pips" aria-hidden="true">
-                {wkExercises.map((ex, idx) => {
-                  const done = Boolean(wkDone[idx]);
-                  const next = idx === nextIdx;
-                  const dom = DOMAINS_META[ex.domainId] || DOMAINS_META.attention;
-                  return (
-                    <span
-                      key={idx}
-                      className={`clay-quest-pip${done ? ' is-done' : ''}${next ? ' is-next' : ''}`}
-                      style={{ '--pip-color': dom.color }}
-                    >
-                      {done ? <Check size={12} weight="bold" /> : idx + 1}
-                    </span>
-                  );
-                })}
-                <span className="clay-quest-bonus-chip">+50 XP</span>
-              </div>
+            <div className="bb-best-badge">
+              <span>3</span>
             </div>
-          </div>
+          </header>
 
-          {showGoalPicker && (
-            <div className="ed-goal-picker" role="listbox">
-              {GOALS.map((g) => {
-                const active = g.id === currentGoal.id;
-                const GoalIcon = GOAL_ICONS[g.id] || Sparkle;
-                return (
-                  <button
-                    key={g.id}
-                    type="button"
-                    role="option"
-                    aria-selected={active}
-                    className={`ed-goal-chip${active ? ' is-active' : ''}`}
-                    onClick={() => handleChangeGoal(g.id)}
-                  >
-                    <GoalIcon size={13} weight="bold" aria-hidden="true" />
-                    <span>{isAr ? g.ar : g.en}</span>
-                  </button>
-                );
-              })}
-            </div>
-          )}
-
-          {/* Direct Clean Playlist Rows (Solid Color Tile + Plain 1-Line Action Hint) */}
-          <ul className="lum-playlist" role="list">
-            {wkExercises.map((ex, idx) => {
-              const dom = DOMAINS_META[ex.domainId] || DOMAINS_META.attention;
-              const exp = GAMES_BY_KEY[ex.gameKey];
-              const GameIcon = GAME_ICON_MAP[ex.gameKey] || dom.Icon;
-              const isDone = Boolean(wkDone[idx]);
-              const isUpNext = idx === nextIdx;
-              const title = exp
-                ? isAr && exp.titleAr
-                  ? exp.titleAr
-                  : exp.titleEn
-                : ex.gameName;
-              const launchExercise = () =>
-                handleLaunchGame(
-                  exp || { gameKey: ex.gameKey, domainId: ex.domainId },
-                  ex.domainId,
-                  idx
-                );
-
+          <div className="bb-domain-games-stack">
+            {domainGames.map((game, idx) => {
+              const GameIcon = ICON_MAP[game.gameKey] || DomainIcon;
+              const pillVariant = gamePillStyles[idx % gamePillStyles.length];
               return (
-                <li key={`${ex.gameKey}-${idx}`} className="lum-playlist-item">
-                  <button
-                    type="button"
-                    onClick={launchExercise}
-                    className={`lum-playlist-row${isDone ? ' is-done' : ''}${
-                      isUpNext ? ' is-next' : ''
-                    }`}
-                  >
-                    <span
-                      className="lum-tile-icon"
-                      style={{ backgroundColor: dom.color }}
-                      aria-hidden="true"
-                    >
-                      <GameIcon size={21} weight="fill" color="#FFFFFF" />
-                    </span>
-
-                    <span className="lum-row-copy">
-                      <span className="clay-row-meta">
-                        <span
-                          className="clay-dom-badge"
-                          style={{ backgroundColor: dom.softBg, color: dom.color }}
-                        >
-                          {isAr ? dom.ar : dom.en}
-                        </span>
-                        <span className="clay-dur-chip">{isAr ? '٢ د' : '2 min'}</span>
-                      </span>
-                      <span className="lum-row-title">{title}</span>
-                    </span>
-
-                    <span className="lum-row-trailing">
-                      {isDone ? (
-                        <span className="lum-step-done">
-                          <Check size={12} weight="bold" aria-hidden="true" />
-                          <span>{isAr ? 'مكتمل' : 'Done'}</span>
-                        </span>
-                      ) : (
-                        <span
-                          className={`clay-drill-cta${isUpNext ? ' is-next' : ''}`}
-                          style={isUpNext ? { backgroundColor: dom.color } : undefined}
-                        >
-                          <Play size={11} weight="fill" aria-hidden="true" />
-                          <span>{isAr ? 'العب' : 'Play'}</span>
-                        </span>
-                      )}
-                    </span>
-                  </button>
-                </li>
+                <button
+                  key={game.gameKey}
+                  type="button"
+                  className={`bb-game-choice-btn ${pillVariant}`}
+                  onClick={() => {
+                    playSfx?.('pop');
+                    setActiveGameDomainId(domain.id);
+                    setActiveGameKey(game.gameKey);
+                    setActiveModalGame?.(game.gameKey);
+                  }}
+                >
+                  <span className="bb-game-choice-icon">
+                    <GameIcon size={30} weight="fill" color="#FFFFFF" />
+                  </span>
+                  <span className="bb-game-choice-title">
+                    {isAr ? game.titleAr || game.titleEn : game.titleEn}
+                  </span>
+                  <span className="bb-game-choice-play" aria-hidden="true">
+                    <Play size={20} weight="fill" />
+                  </span>
+                </button>
               );
             })}
-          </ul>
-
-          {/* Clean Full-Width Pill CTA Naming the Exact Next Game */}
-          <div className="lum-hero-footer">
-            {!wkAllDone ? (
-              <button
-                type="button"
-                className="lum-primary-cta"
-                onClick={() => {
-                  const targetIdx = nextIdx >= 0 ? nextIdx : 0;
-                  const ex = wkExercises[targetIdx];
-                  if (!ex) return;
-                  const exp = GAMES_BY_KEY[ex.gameKey];
-                  handleLaunchGame(
-                    exp || { gameKey: ex.gameKey, domainId: ex.domainId },
-                    ex.domainId,
-                    targetIdx
-                  );
-                }}
-              >
-                <Play size={17} weight="fill" aria-hidden="true" />
-                <span>
-                  {nextTitle
-                    ? isAr
-                      ? `ابدأ اللعبة ${(nextIdx >= 0 ? nextIdx : 0) + 1}: ${nextTitle}`
-                      : `Play Game ${(nextIdx >= 0 ? nextIdx : 0) + 1}: ${nextTitle}`
-                    : isAr
-                    ? 'ابدأ تمرين اليوم'
-                    : "Start Today's Workout"}
-                </span>
-              </button>
-            ) : (
-              <div className="ed-done-banner">
-                <CheckCircle size={17} weight="fill" aria-hidden="true" />
-                <span>
-                  {isAr
-                    ? 'أكملت جلسة اليوم بنجاح'
-                    : 'Daily training complete — great consistency'}
-                </span>
-              </div>
-            )}
           </div>
-        </section>
 
-        {/* 2. Secondary Modular Grid (Quick Extra Game + Clear Tab Shortcuts) */}
-        <section className="lum-secondary-grid" aria-label={isAr ? 'المزيد من التدريبات' : 'More workouts'}>
-          {/* Card A: Extra Quick Game */}
+          <div style={{ height: 12 }} aria-hidden="true" />
+        </div>
+      </div>
+    );
+  }
+
+  // ── 1B. TRAINING -> ALL 6 DOMAINS BOARD ──
+  if (subView === 'training') {
+    return (
+      <div className="bb-screen" dir={isAr ? 'rtl' : 'ltr'}>
+        <div className="bb-stage">
+          <header className="bb-topbar">
+            <button
+              type="button"
+              className="bb-icon-pill"
+              onClick={() => {
+                playSfx?.('tap');
+                setSubView('home');
+              }}
+              aria-label={isAr ? 'رجوع' : 'Back'}
+            >
+              <BackArrow size={22} weight="bold" />
+            </button>
+
+            <div className="bb-topbar-title">
+              <Brain size={24} weight="fill" color="#FFD43B" />
+              <span>{isAr ? 'التدريب' : 'TRAINING'}</span>
+            </div>
+
+            <div className="bb-best-badge">
+              <span>6</span>
+            </div>
+          </header>
+
+          <div className="bb-domains-board">
+            {DOMAINS_LIST.map((dom) => {
+              const DomIcon = dom.Icon;
+              return (
+                <button
+                  key={dom.id}
+                  type="button"
+                  className="bb-domain-cube"
+                  style={{ '--dom-bg': dom.color }}
+                  onClick={() => {
+                    playSfx?.('pop');
+                    setSelectedDomainId(dom.id);
+                  }}
+                >
+                  <span className="bb-domain-cube-icon">
+                    <DomIcon size={38} weight="fill" color="#FFFFFF" />
+                  </span>
+                  <span className="bb-domain-cube-name">
+                    {isAr ? dom.ar : dom.en}
+                  </span>
+                  <span className="bb-domain-cube-count">
+                    {isAr ? '٣ ألعاب' : '3 GAMES'}
+                  </span>
+                </button>
+              );
+            })}
+          </div>
+
+          <div style={{ height: 8 }} aria-hidden="true" />
+        </div>
+      </div>
+    );
+  }
+
+  // ── 2. PUZZLES -> ALL SOLO PUZZLES GRID ──
+  if (subView === 'puzzles') {
+    return (
+      <div className="bb-screen bb-screen--scroll" dir={isAr ? 'rtl' : 'ltr'}>
+        <div className="bb-stage bb-stage--scroll">
+          <header className="bb-topbar">
+            <button
+              type="button"
+              className="bb-icon-pill"
+              onClick={() => {
+                playSfx?.('tap');
+                setSubView('home');
+              }}
+              aria-label={isAr ? 'رجوع' : 'Back'}
+            >
+              <BackArrow size={22} weight="bold" />
+            </button>
+
+            <div className="bb-topbar-title">
+              <PuzzlePiece size={24} weight="fill" color="#56F88A" />
+              <span>{isAr ? 'الألغاز' : 'PUZZLES'}</span>
+            </div>
+
+            <div className="bb-best-badge">
+              <span>{SOLO_PUZZLES.length}</span>
+            </div>
+          </header>
+
+          <div className="bb-arcade-grid">
+            {SOLO_PUZZLES.map((puzzle, idx) => {
+              const TileIcon = ICON_MAP[puzzle.id] || PuzzlePiece;
+              const bg = CANDY_PALETTE[idx % CANDY_PALETTE.length];
+              return (
+                <button
+                  key={puzzle.id}
+                  type="button"
+                  className="bb-app-tile"
+                  onClick={() => {
+                    playSfx?.('pop');
+                    setActivePuzzleKey(puzzle.gameKey);
+                    setActiveModalGame?.(puzzle.gameKey);
+                  }}
+                >
+                  <span className="bb-app-tile-cube" style={{ background: bg }}>
+                    <TileIcon size={32} weight="fill" color="#FFFFFF" />
+                  </span>
+                  <span className="bb-app-tile-label">
+                    {isAr ? puzzle.nameAr : puzzle.name}
+                  </span>
+                </button>
+              );
+            })}
+          </div>
+        </div>
+      </div>
+    );
+  }
+
+  // ── 3. OTHER GAMES -> VOID RUNNER + GROUP GAMES ──
+  if (subView === 'other') {
+    return (
+      <div className="bb-screen bb-screen--scroll" dir={isAr ? 'rtl' : 'ltr'}>
+        <div className="bb-stage bb-stage--scroll">
+          <header className="bb-topbar">
+            <button
+              type="button"
+              className="bb-icon-pill"
+              onClick={() => {
+                playSfx?.('tap');
+                setSubView('home');
+              }}
+              aria-label={isAr ? 'رجوع' : 'Back'}
+            >
+              <BackArrow size={22} weight="bold" />
+            </button>
+
+            <div className="bb-topbar-title">
+              <UsersThree size={24} weight="fill" color="#42D4FF" />
+              <span>{isAr ? 'ألعاب أخرى' : 'OTHER GAMES'}</span>
+            </div>
+
+            <div className="bb-best-badge">
+              <span>{GROUP_GAMES.length + 1}</span>
+            </div>
+          </header>
+
+          {/* Featured 3D Candy Banner: Void Runner */}
           <button
             type="button"
-            className="lum-module-card lum-module-card--focus"
+            className="bb-void-feature-btn"
             onClick={() => {
-              if (starterGame) {
-                handleLaunchGame(starterGame, recommendedDomainId, null);
-              }
+              playSfx?.('pop');
+              setVoidRunnerOpen(true);
+              setActiveModalGame?.('void-runner');
             }}
           >
-            <div className="lum-module-top">
-              <div className="flex items-center gap-2.5">
-                <span
-                  className="lum-tile-icon"
-                  style={{ backgroundColor: recMeta.color }}
-                  aria-hidden="true"
-                >
-                  <RecIcon size={21} weight="fill" color="#FFFFFF" />
-                </span>
-              </div>
-              <span className="lum-module-badge">
-                {isAr ? 'تدريب سريع (دقيقتان)' : 'QUICK PRACTICE · 2 MIN'}
+            <span className="bb-app-tile-cube" style={{ background: '#A259FF' }}>
+              <RocketLaunch size={34} weight="fill" color="#FFFFFF" />
+            </span>
+            <span className="bb-void-feature-copy">
+              <span className="bb-void-feature-tag">
+                {isAr ? 'طيران ثلاثي الأبعاد' : '3D FLIGHT'}
               </span>
-            </div>
-
-            <div className="lum-module-body">
-              <div className="clay-skill-meter-row">
-                <span className="clay-npi-chip">
-                  {recRating != null ? `NPI ${recRating}` : isAr ? 'التدريب الموصى به' : 'RECOMMENDED SKILL'}
-                </span>
-                {recBand && (
-                  <span className="clay-band-chip">{isAr ? recBand.ar : recBand.en}</span>
-                )}
-              </div>
-              <h3 className="lum-module-title">
-                {isAr ? `تقوية ${recMeta.ar}` : `${recMeta.en} Drill`}
-              </h3>
-              <p className="lum-module-desc">{isAr ? recMeta.descAr : recMeta.descEn}</p>
-            </div>
-
-            {starterGame && (
-              <div className="clay-card-pill-btn clay-card-pill-btn--wide">
-                <Play size={13} weight="fill" aria-hidden="true" />
-                <span>
-                  {isAr
-                    ? `ابدأ: ${starterGame.titleAr || starterGame.titleEn}`
-                    : `Train ${starterGame.titleEn}`}
-                </span>
-              </div>
-            )}
+              <span className="bb-void-feature-title">
+                {isAr ? 'عدّاء الفضاء · Void Runner' : 'Void Runner'}
+              </span>
+            </span>
+            <span className="bb-game-choice-play" aria-hidden="true">
+              <Play size={20} weight="fill" />
+            </span>
           </button>
 
-          {/* Card B: Clear Shortcuts Explaining the Other Tabs */}
-          <div className="lum-module-card lum-module-card--list">
-            <button
-              type="button"
-              className="lum-mini-row"
-              onClick={() => switchTab('domains')}
-            >
-              <span
-                className="lum-tile-icon lum-tile-icon--sm"
-                style={{ backgroundColor: '#2F4A6D' }}
-                aria-hidden="true"
-              >
-                <Compass size={19} weight="fill" color="#FFFFFF" />
-              </span>
-              <span className="lum-row-copy">
-                <span className="lum-row-title">{isAr ? 'مختبر المهارات المعرفية' : 'Cognitive Skill Labs'}</span>
-                <span className="lum-mini-sub">{isAr ? 'انتباه، سرعة، ذاكرة، لغة، منطق ومرونة' : 'Attention, Speed, Memory, Language & Logic'}</span>
-              </span>
-              <span className="clay-count-chip">{isAr ? '١٨' : '18'}</span>
-            </button>
-
-            <button
-              type="button"
-              className="lum-mini-row"
-              onClick={() => switchTab('puzzles')}
-            >
-              <span
-                className="lum-tile-icon lum-tile-icon--sm"
-                style={{ backgroundColor: '#8A9A8C' }}
-                aria-hidden="true"
-              >
-                <PuzzlePiece size={19} weight="fill" color="#FFFFFF" />
-              </span>
-              <span className="lum-row-copy">
-                <span className="lum-row-title">{isAr ? 'استوديو الألغاز الصامتة' : 'Untimed Logic Studio'}</span>
-                <span className="lum-mini-sub">{isAr ? 'سودوكو، تانغرام، جسور ومنطق بلا مؤقت' : 'Sudoku, Tangram, Bridges & quiet logic'}</span>
-              </span>
-              <span className="clay-count-chip">{isAr ? '١٩' : '19'}</span>
-            </button>
+          {/* Group Games Grid */}
+          <div className="bb-arcade-grid">
+            {GROUP_GAMES.map((game, idx) => {
+              const TileIcon = ICON_MAP[game.id] || UsersThree;
+              const bg = CANDY_PALETTE[(idx + 1) % CANDY_PALETTE.length];
+              return (
+                <button
+                  key={game.id}
+                  type="button"
+                  className="bb-app-tile"
+                  onClick={() => {
+                    playSfx?.('pop');
+                    setActivePuzzleKey(game.gameKey);
+                    setActiveModalGame?.(game.gameKey);
+                  }}
+                >
+                  <span className="bb-app-tile-cube" style={{ background: bg }}>
+                    <TileIcon size={32} weight="fill" color="#FFFFFF" />
+                  </span>
+                  <span className="bb-app-tile-label">
+                    {isAr ? game.nameAr : game.name}
+                  </span>
+                </button>
+              );
+            })}
           </div>
-        </section>
-      </main>
+        </div>
+      </div>
+    );
+  }
+
+  // ── DEFAULT HOME SCREEN: NAYZAK GAMES (Block Blast UI/UX) ──
+  const NAYZAK_LETTERS = [
+    { ch: 'N', bg: '#FF4A5B', rot: '-5deg', delay: '0s' },
+    { ch: 'A', bg: '#FFB81C', rot: '3deg', delay: '0.1s' },
+    { ch: 'Y', bg: '#22C8FF', rot: '-3deg', delay: '0.2s' },
+    { ch: 'Z', bg: '#2CE66B', rot: '4deg', delay: '0.3s' },
+    { ch: 'A', bg: '#A259FF', rot: '-4deg', delay: '0.4s' },
+    { ch: 'K', bg: '#FF7B1C', rot: '4deg', delay: '0.5s' },
+  ];
+
+  return (
+    <div className="bb-screen" dir={isAr ? 'rtl' : 'ltr'}>
+      <div className="bb-stage bb-stage--home">
+        {/* Top Minimal Corner Bar: Crown Score + Gear Settings */}
+        <header className="bb-topbar">
+          <div
+            className="bb-crown-score"
+            aria-label={isAr ? `النقاط ${displayScore}` : `Score ${displayScore}`}
+          >
+            <Crown size={26} weight="fill" color="#FFD43B" />
+            <span>{displayScore}</span>
+          </div>
+
+          <button
+            type="button"
+            className="bb-icon-pill"
+            onClick={() => {
+              playSfx?.('tap');
+              setSettingsOpen(true);
+            }}
+            aria-label={isAr ? 'الإعدادات' : 'Settings'}
+          >
+            <GearSix size={24} weight="fill" />
+          </button>
+        </header>
+
+        {/* Centerpiece: Giant Stacked 3D Candy-Block Logo — NAYZAK GAMES */}
+        <div className="bb-logo-hero" aria-label="NAYZAK GAMES">
+          <div className="bb-logo-blocks bb-logo-blocks--nayzak" dir="ltr">
+            {NAYZAK_LETTERS.map((item, idx) => (
+              <span
+                key={`${item.ch}-${idx}`}
+                className="bb-logo-cube bb-logo-cube--nayzak"
+                style={{
+                  background: item.bg,
+                  '--rot': item.rot,
+                  animationDelay: item.delay,
+                }}
+              >
+                {item.ch}
+              </span>
+            ))}
+          </div>
+          <div className="bb-logo-blast-row" dir="ltr">
+            <span className="bb-logo-blast-word">GAMES</span>
+          </div>
+          {isAr && <span className="bb-logo-sub">نيزك جيمز</span>}
+        </div>
+
+        {/* Bottom Stack: 3 Giant Chunky 3D Pill Buttons */}
+        <div className="bb-home-actions">
+          <button
+            type="button"
+            className="bb-giant-btn bb-giant-btn--orange"
+            onClick={() => {
+              playSfx?.('pop');
+              setSelectedDomainId(null);
+              setSubView('training');
+            }}
+          >
+            <Brain size={28} weight="fill" />
+            <span>{isAr ? 'التدريب' : 'TRAINING'}</span>
+          </button>
+
+          <button
+            type="button"
+            className="bb-giant-btn bb-giant-btn--green"
+            onClick={() => {
+              playSfx?.('pop');
+              setSubView('puzzles');
+            }}
+          >
+            <PuzzlePiece size={28} weight="fill" />
+            <span>{isAr ? 'الألغاز' : 'PUZZLES'}</span>
+          </button>
+
+          <button
+            type="button"
+            className="bb-giant-btn bb-giant-btn--blue"
+            onClick={() => {
+              playSfx?.('pop');
+              setSubView('other');
+            }}
+          >
+            <UsersThree size={25} weight="fill" />
+            <span>{isAr ? 'ألعاب أخرى' : 'OTHER GAMES'}</span>
+          </button>
+        </div>
+      </div>
+
+      {/* Minimal Settings Popup */}
+      {settingsOpen && (
+        <div
+          className="bb-modal-backdrop"
+          role="dialog"
+          aria-modal="true"
+          aria-label={isAr ? 'الإعدادات' : 'Settings'}
+          onClick={() => setSettingsOpen(false)}
+        >
+          <div className="bb-settings-card" onClick={(e) => e.stopPropagation()}>
+            <div className="bb-settings-head">
+              <h2>{isAr ? 'الإعدادات' : 'SETTINGS'}</h2>
+              <button
+                type="button"
+                className="bb-close-btn"
+                onClick={() => setSettingsOpen(false)}
+                aria-label={isAr ? 'إغلاق' : 'Close'}
+              >
+                <X size={20} weight="bold" />
+              </button>
+            </div>
+
+            <div className="bb-settings-list">
+              <button
+                type="button"
+                className="bb-setting-row"
+                onClick={() => {
+                  const next = !sfxEnabled;
+                  setSfxEnabled?.(next);
+                  if (next) playSfx?.('pop');
+                }}
+              >
+                <span className="bb-setting-row-left">
+                  {sfxEnabled ? (
+                    <SpeakerHigh size={22} weight="fill" color="#2CE66B" />
+                  ) : (
+                    <SpeakerSlash size={22} weight="fill" color="#FF4A5B" />
+                  )}
+                  <span>{isAr ? 'المؤثرات الصوتية' : 'Sound Effects'}</span>
+                </span>
+                <span className={`bb-toggle-pill${sfxEnabled ? ' is-on' : ''}`}>
+                  {sfxEnabled ? (isAr ? 'مفعّل' : 'ON') : isAr ? 'مغلق' : 'OFF'}
+                </span>
+              </button>
+
+              <button
+                type="button"
+                className="bb-setting-row"
+                onClick={() => {
+                  playSfx?.('tap');
+                  toggleLang?.();
+                }}
+              >
+                <span className="bb-setting-row-left">
+                  <GlobeSimple size={22} weight="fill" color="#22C8FF" />
+                  <span>{isAr ? 'اللغة' : 'Language'}</span>
+                </span>
+                <span className="bb-toggle-pill is-on">
+                  {isAr ? 'العربية' : 'English'}
+                </span>
+              </button>
+
+              <button
+                type="button"
+                className="bb-setting-row"
+                onClick={() => {
+                  playSfx?.('tap');
+                  setSettingsOpen(false);
+                  switchTab?.('profile');
+                }}
+              >
+                <span className="bb-setting-row-left">
+                  <ChartPolar size={22} weight="fill" color="#FFD43B" />
+                  <span>{isAr ? 'إحصائياتي' : 'My Stats'}</span>
+                </span>
+                <span className="bb-toggle-pill">→</span>
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   );
 }

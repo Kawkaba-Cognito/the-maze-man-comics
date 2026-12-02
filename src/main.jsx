@@ -21,6 +21,7 @@ import './styles/konstaTheme.css';
 import './styles/duolingoTheme.css';
 import './styles/duolingoGames.css';
 import './styles/lightClayTheme.css';
+import './styles/blockBlastTheme.css';
 import App from './App';
 import ErrorBoundary from './components/ErrorBoundary';
 import { guardAgainstFraming } from './lib/frameGuard';

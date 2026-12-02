@@ -85,41 +85,38 @@
  * DOM games and canvas games render different boards.
  */
 export const GAME_SKY = Object.freeze({
-  top: '#F5F2EB',
-  mid: '#F2EEE6',
-  low: '#EAE4D8',
-  bot: '#EAE4D8',
-  clayTop: '#FCFBF8',
-  clayLow: '#EFE9DD',
-  claySurface: '#FAF8F4',
+  top: '#3A61BC',
+  mid: '#28448E',
+  low: '#182959',
+  bot: '#182959',
+  clayTop: '#243B7B',
+  clayLow: '#162452',
+  claySurface: '#FFFFFF',
   /** For a DOM background. */
-  gradient: 'linear-gradient(180deg, #F5F2EB 0%, #F2EEE6 55%, #EAE4D8 100%)',
+  gradient: 'linear-gradient(180deg, #3A61BC 0%, #28448E 55%, #182959 100%)',
   /** Single-colour fallback (canvas clear, Three.js clear colour). */
-  flat: '#F2EEE6',
+  flat: '#243C7B',
 });
 
 /** Body text and the outline for light pieces. */
-export const GAME_INK = '#1B1F24';
+export const GAME_INK = '#FFFFFF';
 
 /**
- * The six playfield roles (Light Clay Studio palette).
- *   fill   — the shape's body
- *   edge   — its shaded side / lower edge; gives a flat shape form without faking 3D
- *   stroke — what to outline with so the silhouette reads against the sky
+ * The six playfield roles (Block Blast Candy-Jewel palette).
  */
 export const GAME_COLORS = Object.freeze({
-  /** Default piece. Vibrant Cobalt Blue polymer clay. */
-  item: Object.freeze({ fill: '#2E5EA8', edge: '#1D4178', stroke: '#1D4178' }),
-  /** Cued / target / "look at me". Terracotta Coral polymer clay. */
-  accent: Object.freeze({ fill: '#D95A3D', edge: '#A13A23', stroke: GAME_INK }),
-  /** Correct, solved, earned. Fresh Sage Emerald polymer clay. */
-  ok: Object.freeze({ fill: '#4D8F68', edge: '#346849', stroke: '#346849' }),
-  /** Wrong, missed, lost. Crimson Terracotta clay. */
-  bad: Object.freeze({ fill: '#C83E2B', edge: '#912617', stroke: '#912617' }),
-  /** The player's current pick, mid-decision. Ochre Gold clay. */
-  selected: Object.freeze({ fill: '#F7DF9C', edge: '#C68414', stroke: GAME_INK }),
-  /** Spent, disabled, out of play — Warm Stone clay. */
-  muted: Object.freeze({ fill: '#A8A092', edge: '#7F786C', stroke: '#7F786C' }),
+  /** Default piece. Electric Cyan jewel block. */
+  item: Object.freeze({ fill: '#22C8FF', edge: '#0B7EC4', stroke: '#0B5E99' }),
+  /** Cued / target / "look at me". Sunny Gold jewel block. */
+  accent: Object.freeze({ fill: '#FFB81C', edge: '#C47B00', stroke: '#8F5600' }),
+  /** Correct, solved, earned. Emerald Green jewel block. */
+  ok: Object.freeze({ fill: '#2CE66B', edge: '#149E44', stroke: '#0E7531' }),
+  /** Wrong, missed, lost. Ruby Coral jewel block. */
+  bad: Object.freeze({ fill: '#FF4A5B', edge: '#B81B2B', stroke: '#8A121F' }),
+  /** The player's current pick, mid-decision. Bright Gold-White glow. */
+  selected: Object.freeze({ fill: '#FFE26A', edge: '#D98E00', stroke: '#FFFFFF' }),
+  /** Spent, disabled, out of play — Deep Slate Indigo. */
+  muted: Object.freeze({ fill: '#4E6396', edge: '#32436E', stroke: '#253359' }),
 });
 
 /*
@@ -146,10 +143,10 @@ export const GAME_COLORS = Object.freeze({
  * than the furniture around it.
  */
 export const GAME_STIMULUS = Object.freeze([
-  '#2E5EA8', // Cobalt Blue Clay
-  '#D95A3D', // Terracotta Coral Clay
-  '#4D8F68', // Fresh Sage Clay
-  '#E3A12B', // Ochre Gold Clay
+  '#22C8FF', // Electric Cyan Jewel
+  '#FF4A5B', // Ruby Coral Jewel
+  '#2CE66B', // Emerald Green Jewel
+  '#FFB81C', // Sunny Gold Jewel
 ]);
 
 /**
@@ -159,8 +156,8 @@ export const GAME_STIMULUS = Object.freeze([
  */
 export const GAME_STIMULUS_6 = Object.freeze([
   ...GAME_STIMULUS,
-  '#7D5BA6', // Plum Lavender Clay
-  '#2F949C', // Lagoon Teal Clay
+  '#A259FF', // Royal Amethyst Jewel
+  '#FF7B1C', // Vibrant Orange Jewel
 ]);
 
 /*

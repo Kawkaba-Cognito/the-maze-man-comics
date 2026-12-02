@@ -39,26 +39,26 @@ const VoidRunnerLazy = lazyWithRetry(
 
 const CATEGORY_META = {
   numbers: {
-    color: '#2E5EA8',
-    softBg: '#EBF1FA',
+    color: '#22C8FF',
+    softBg: '#1D2D5E',
     art: 'Assets/brand/clay-2026/puzzle-numbers.webp',
     Icon: Hash,
   },
   logic: {
-    color: '#4D8F68',
-    softBg: '#EAF4EE',
+    color: '#2CE66B',
+    softBg: '#1D2D5E',
     art: 'Assets/brand/clay-2026/puzzle-logic.webp',
     Icon: PuzzlePiece,
   },
   spatial: {
-    color: '#D9911E',
-    softBg: '#FDF3DF',
+    color: '#FFB81C',
+    softBg: '#1D2D5E',
     art: 'Assets/brand/clay-2026/puzzle-spatial.webp',
     Icon: Cube,
   },
   group: {
-    color: '#D95A3D',
-    softBg: '#FCEBE7',
+    color: '#FF4A5B',
+    softBg: '#1D2D5E',
     art: 'Assets/brand/clay-2026/puzzle-group.webp',
     Icon: UsersThree,
   },

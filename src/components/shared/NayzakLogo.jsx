@@ -1,8 +1,7 @@
 import React from 'react';
-import { assetUrl } from '../../lib/assetUrl';
 
 /**
- * NayzakLogo — Official NAYZAK MIND Light Clay Studio wordmark & sculpted emblem.
+ * NayzakLogo — Block Blast! style glossy 4-cube emblem & arcade wordmark.
  */
 export default function NayzakLogo({
   variant = 'compact',
@@ -11,32 +10,29 @@ export default function NayzakLogo({
   className = '',
   style = {},
 }) {
-  const emblemSize = variant === 'full' ? 52 : variant === 'emblem' ? size : Math.max(36, size);
+  const cubes = (
+    <span className="bb-logo-cubes" aria-hidden="true">
+      <span className="bb-logo-cube" style={{ background: '#FF4A5B' }} />
+      <span className="bb-logo-cube" style={{ background: '#FFD43B' }} />
+      <span className="bb-logo-cube" style={{ background: '#22C8FF' }} />
+      <span className="bb-logo-cube" style={{ background: '#2CE66B' }} />
+    </span>
+  );
 
   if (variant === 'emblem') {
     return (
       <div
-        className={`nayzak-logo-lockup nayzak-logo-lockup--emblem ${className}`}
-        style={{ display: 'inline-flex', alignItems: 'center', ...style }}
+        className={`bb-logo-lockup nayzak-logo-lockup--emblem ${className}`}
+        style={{ display: 'inline-flex', alignItems: 'center', width: size, height: size, ...style }}
       >
-        <span
-          className="nayzak-brand-emblem nayzak-clay-emblem"
-          style={{ width: emblemSize, height: emblemSize }}
-        >
-          <img
-            src={assetUrl('Assets/brand/clay-2026/brand-emblem.webp')}
-            alt="NAYZAK MIND"
-            draggable="false"
-            className="nayzak-clay-emblem-img"
-          />
-        </span>
+        {cubes}
       </div>
     );
   }
 
   return (
     <div
-      className={`nayzak-logo-lockup nayzak-logo-lockup--${variant} ${className}`}
+      className={`bb-logo-lockup nayzak-logo-lockup--${variant} ${className}`}
       style={{
         display: 'inline-flex',
         alignItems: 'center',
@@ -46,29 +42,15 @@ export default function NayzakLogo({
       }}
       dir="ltr"
     >
-      {showMascot && (
-        <span
-          className="nayzak-brand-emblem nayzak-clay-emblem"
-          style={{ width: emblemSize, height: emblemSize }}
-          aria-hidden="true"
-        >
-          <img
-            src={assetUrl('Assets/brand/clay-2026/brand-emblem.webp')}
-            alt=""
-            draggable="false"
-            className="nayzak-clay-emblem-img"
-          />
-        </span>
-      )}
-
+      {showMascot && cubes}
       <span className="nayzak-brand-wordmark">
         <span
-          className="nayzak-brand-title"
+          className="bb-logo-word"
           style={variant === 'full' ? { fontSize: 22 } : undefined}
         >
           NAYZAK
         </span>
-        <span className="nayzak-brand-sub">MIND · CLAY STUDIO</span>
+        <span className="bb-logo-sub">GAMES</span>
       </span>
     </div>
   );
