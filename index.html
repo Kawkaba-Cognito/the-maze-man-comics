@@ -22,10 +22,10 @@
     http-equiv="Content-Security-Policy"
     content="default-src 'self'; script-src 'self' 'unsafe-eval' https://cdnjs.cloudflare.com https://cdn.babylonjs.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' data: https://fonts.gstatic.com; img-src 'self' data: blob: https://playground.babylonjs.com; connect-src 'self' blob: https://fonts.googleapis.com https://fonts.gstatic.com https://cdn.babylonjs.com https://playground.babylonjs.com; worker-src 'self' blob:; manifest-src 'self'; base-uri 'self'; object-src 'none'"
   />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover, maximum-scale=1.0, user-scalable=no" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
   <title>NAYZAK GAMES</title>
   <meta name="description" content="NAYZAK GAMES — Cognitive Training, Logic Puzzles & Group Arcade" />
-  <meta name="theme-color" content="#2B468B" />
+  <meta name="theme-color" content="#EFE5D3" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
   <meta name="apple-mobile-web-app-title" content="NAYZAK" />
@@ -33,16 +33,9 @@
   <link rel="icon" type="image/png" sizes="192x192" href="/icons/icon-192.png" />
   <link rel="apple-touch-icon" sizes="180x180" href="/icons/icon-180.png" />
   <link rel="shortcut icon" href="/favicon.ico" />
-  <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&family=Nunito:wght@600;700;800;900&display=swap" rel="stylesheet" />
-  <link href="https://fonts.googleapis.com/css2?family=Archivo+Black&family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
-  <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;500;600;700;800;900&family=DM+Mono:wght@400;500&display=swap" rel="stylesheet" />
-  <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,500;0,600;0,700;1,500&family=Cinzel:wght@500;600;700&display=swap" rel="stylesheet" />
-  <!-- ⚠ Wellbeing's --rx-sans stack (Outfit, Cairo) uses Cairo at 400/600/700
-       for body text and labels, not just the 700/900 the rest of the app
-       requested — without 400/600 the browser was substituting 900 at any
-       Arabic weight above 700, and had no match at all under 700. -->
-  <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;900&display=swap" rel="stylesheet" />
-  <link href="https://fonts.googleapis.com/css2?family=Syne:wght@700;800&display=swap" rel="stylesheet" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&family=Nunito:wght@600;700;800;900&family=Cairo:wght@400;600;700;900&family=DM+Mono:wght@400;500&family=Outfit:wght@400;600;700;800&family=Cormorant+Garamond:wght@600;700&family=Cinzel:wght@600;700&family=Inter:wght@400;600;700&family=Syne:wght@700;800&family=Archivo+Black&display=swap" rel="stylesheet" />
   <!-- Babylon.js (the 3D maze engine, several MB) is NOT loaded here. A blocking
        <script> made it parse + execute on every launch — ~2.5s of frozen boot
        even on screens that never use 3D. MartianMaze now loads it on demand

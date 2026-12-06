@@ -97,7 +97,11 @@ export function AppProvider({ children }) {
   const [equipped, setEquipped] = useState(() => readJSON(EQUIP_KEY, {}));
   const [currentLang, setCurrentLang] = useState(() => {
     try {
-      return new URLSearchParams(window.location.search).get('lang') || 'ar';
+      const q = new URLSearchParams(window.location.search).get('lang');
+      if (q === 'en' || q === 'ar') return q;
+      const saved = localStorage.getItem('nayzak_lang_v1');
+      if (saved === 'en' || saved === 'ar') return saved;
+      return 'ar';
     } catch {
       return 'ar';
     }
@@ -285,7 +289,11 @@ export function AppProvider({ children }) {
   useEffect(() => {
     try {
       const p = parseInt(localStorage.getItem(POINTS_KEY) || '0', 10);
-      if (Number.isFinite(p)) { pointsRef.current = p; setPoints(p); }
+      if (Number.isFinite(p)) {
+        pointsRef.current = p;
+        setPoints(p);
+        setGlobalXP((prev) => Math.max(prev, p));
+      }
     } catch (e) { /* ignore */ }
   }, []);
 
@@ -295,6 +303,7 @@ export function AppProvider({ children }) {
     const next = Math.max(0, pointsRef.current + a);
     pointsRef.current = next;
     setPoints(next);
+    setGlobalXP((prev) => Math.max(prev + a, next));
     try { localStorage.setItem(POINTS_KEY, String(next)); } catch (e) { /* ignore */ }
   }, []);
 
@@ -403,7 +412,11 @@ export function AppProvider({ children }) {
 
   const toggleLang = useCallback(() => {
     playSfx('click');
-    setCurrentLang(prev => prev === 'en' ? 'ar' : 'en');
+    setCurrentLang((prev) => {
+      const next = prev === 'en' ? 'ar' : 'en';
+      try { localStorage.setItem('nayzak_lang_v1', next); } catch { /* ignore */ }
+      return next;
+    });
   }, [playSfx]);
 
   // A screen flags itself immersive (deep view) or not, keyed by screen. Only
@@ -557,9 +570,11 @@ export function AppProvider({ children }) {
 
   const saveProfile = useCallback((data, xp) => {
     try {
+      const existing = readJSON('mazeman_profile', {});
       const toSave = {
+        ...existing,
         ...data,
-        fragments: xp > 0 ? Math.floor(xp / 10) : 0,
+        fragments: xp > 0 ? Math.floor(xp / 10) : (existing.fragments || 0),
       };
       localStorage.setItem('mazeman_profile', JSON.stringify(toSave));
     } catch (e) {}

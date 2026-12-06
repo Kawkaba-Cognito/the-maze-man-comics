@@ -1,6 +1,7 @@
 import React from 'react';
 import { TrainingMenuBar } from './TrainingChrome';
 import ModePlanetHub from './ModePlanetHub';
+import LevelGridBody from './PlanetPath/LevelGridBody.jsx';
 
 /**
  * Shared training screens — one source of truth for the menu / difficulty /
@@ -111,38 +112,23 @@ export function TrainingLevelGrid({
   count,
   isUnlocked,
   isDone,
-  sublabel,
-  lvc = 'fq-lve',
   onPick,
+  stars,
+  bands,
 }) {
   return (
-    <TrainingScreenShell isAr={isAr} playSfx={playSfx} onBack={onBack}>
-      <div className="ct-lv-grid-wrap">
-        {title ? <h1 className="ct-lv-hero-title">{title}</h1> : null}
-        {blurb ? <p className="ct-lv-hero-sub">{blurb}</p> : null}
-        <div className="ct-fq-lg ct-fq-lg-training">
-        {Array.from({ length: count }, (_, i) => i + 1).map((lv) => {
-          const un = isUnlocked(lv);
-          const dn = isDone(lv);
-          return (
-            <button
-              key={lv}
-              type="button"
-              className={`ct-fq-lb ${un ? `ct-${lvc}` : 'ct-lvk'}`}
-              disabled={!un}
-              onClick={() => {
-                if (!un) return;
-                playSfx?.('click');
-                onPick(lv);
-              }}
-            >
-              <span className="ct-ln">{dn ? '✓' : lv}</span>
-              <span className="ct-ls">{un ? sublabel(lv) : '🔒'}</span>
-            </button>
-          );
-        })}
-        </div>
-      </div>
+    <TrainingScreenShell isAr={isAr} playSfx={playSfx} onBack={onBack} title={title} shellClassName="cpp-page bb-levels-shell">
+      <LevelGridBody
+        isAr={isAr}
+        playSfx={playSfx}
+        blurb={blurb}
+        count={count}
+        isUnlocked={isUnlocked}
+        isDone={isDone}
+        onPick={onPick}
+        stars={stars}
+        bands={bands}
+      />
     </TrainingScreenShell>
   );
 }

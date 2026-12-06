@@ -30,16 +30,17 @@ import {
   gameRating,
 } from '../../features/training/rating';
 import { loadWorkout } from '../../features/workout/workoutState';
+import { loadRewardState } from '../../lib/rewardSystem';
 import NayzakHeader from '../shared/NayzakHeader';
 import { assetUrl } from '../../lib/assetUrl';
 
 const CLAY_TOKENS = [
-  { id: 'emblem', url: 'Assets/brand/clay-2026/brand-emblem.webp', en: 'Nayzak Emblem', ar: 'شعار نيزك' },
-  { id: 'today', url: 'Assets/brand/clay-2026/today-hero.webp', en: 'Studio Tray', ar: 'صينية الاستوديو' },
+  { id: 'mascot', url: 'Assets/brand/stickers-2026/mascot.webp', en: 'Nayzak Star', ar: 'نجم نيزك' },
+  { id: 'trophy', url: 'Assets/brand/stickers-2026/trophy.webp', en: 'Crown Trophy', ar: 'كأس التاج' },
+  { id: 'puzzle', url: 'Assets/brand/stickers-2026/puzzle-cube.webp', en: 'Puzzle Cube', ar: 'مكعب الألغاز' },
+  { id: 'rocket', url: 'Assets/brand/stickers-2026/void-runner.webp', en: 'Void Rocket', ar: 'صاروخ الفضاء' },
   { id: 'attention', url: 'Assets/brand/clay-2026/attention.webp', en: 'Focus Sphere', ar: 'كرة التركيز' },
   { id: 'memory', url: 'Assets/brand/clay-2026/memory.webp', en: 'Memory Grid', ar: 'شبكة الذاكرة' },
-  { id: 'reasoning', url: 'Assets/brand/clay-2026/reasoning.webp', en: 'Study Diorama', ar: 'مجسم التحليل' },
-  { id: 'flexibility', url: 'Assets/brand/clay-2026/flexibility.webp', en: 'Balance Scale', ar: 'ميزان المرونة' },
 ];
 
 const XP_PER_LEVEL = 200;
@@ -130,11 +131,11 @@ function CognitiveRadarChart({ values, isAr, isDark, hasAnyRating }) {
     })
     .join(' ');
 
-  const gridStroke = isDark ? 'rgba(242, 238, 230, 0.16)' : 'rgba(27, 31, 36, 0.1)';
-  const outerStroke = isDark ? 'rgba(242, 238, 230, 0.28)' : 'rgba(27, 31, 36, 0.2)';
-  const labelColor = isDark ? '#F2EEE6' : '#1B1F24';
-  const scoreColor = isDark ? '#B4AEA2' : '#5C6066';
-  const dotStroke = isDark ? '#1D232B' : '#FAF8F4';
+  const gridStroke = 'rgba(92, 72, 48, 0.16)';
+  const outerStroke = 'rgba(92, 72, 48, 0.34)';
+  const labelColor = '#2B2118';
+  const scoreColor = '#6B5844';
+  const dotStroke = '#FAF4E8';
 
   return (
     <div style={{ width: '100%', display: 'flex', flexDirection: 'column', alignItems: 'center', margin: '4px 0 12px' }}>
@@ -241,6 +242,7 @@ const xpToNext = (xp) => XP_PER_LEVEL - (xp % XP_PER_LEVEL);
 export default function ProfileScreen() {
   const {
     globalXP,
+    points,
     profileData,
     setProfileData,
     saveProfile,
@@ -261,8 +263,9 @@ export default function ProfileScreen() {
   const isDark = appTheme === 'dark';
   const [showPicker, setShowPicker] = useState(false);
 
-  const lv = getLevel(globalXP);
-  const pct = Math.min(100, ((globalXP % XP_PER_LEVEL) / XP_PER_LEVEL) * 100);
+  const effectiveXP = Math.max(globalXP || 0, points || 0);
+  const lv = getLevel(effectiveXP);
+  const pct = Math.min(100, ((effectiveXP % XP_PER_LEVEL) / XP_PER_LEVEL) * 100);
 
   const sessions = loadAssessSessions();
   const latest = sessions.length ? sessions[sessions.length - 1] : null;
@@ -298,8 +301,10 @@ export default function ProfileScreen() {
     (sum, k) => sum + (gameRating(k)?.n || 0),
     0
   );
-  const totalSessionsCount = Math.max(sessions.length, totalRatedRuns);
-  const displayStreak = Math.max(profileData.streak ?? 0, workoutSt?.streak ?? 0);
+  const rewardState = loadRewardState();
+  const clearedRewardsCount = Object.keys(rewardState.stars || {}).length;
+  const totalSessionsCount = Math.max(sessions.length, totalRatedRuns) + clearedRewardsCount;
+  const displayStreak = Math.max(profileData.streak ?? 0, workoutSt?.streak ?? 0, rewardState.winStreak ?? 0);
 
   function setAvatar(avatarUrl) {
     playSfx?.('pop');
@@ -310,9 +315,11 @@ export default function ProfileScreen() {
   }
 
   const resolvedAvatar =
-    profileData.avatar && profileData.avatar.includes('Assets/brand/clay-2026/')
+    profileData.avatar &&
+    (profileData.avatar.includes('Assets/brand/stickers-2026/') ||
+      profileData.avatar.includes('Assets/brand/clay-2026/'))
       ? assetUrl(profileData.avatar)
-      : assetUrl('Assets/brand/clay-2026/brand-emblem.webp');
+      : assetUrl('Assets/brand/stickers-2026/mascot.webp');
 
   const selectedClayToken =
     CLAY_TOKENS.find((c) => assetUrl(c.url) === resolvedAvatar || c.url === resolvedAvatar) ||
@@ -393,7 +400,7 @@ export default function ProfileScreen() {
                   <div className="duo-xp-fill" style={{ width: `${Math.max(6, pct)}%` }} />
                 </div>
                 <div className="duo-xp-label">
-                  <bdi dir="ltr">{globalXP % XP_PER_LEVEL} / {XP_PER_LEVEL} XP</bdi> · {xpToNext(globalXP)} {isAr ? 'للمستوى التالي' : 'to next level'}
+                  <bdi dir="ltr">{effectiveXP % XP_PER_LEVEL} / {XP_PER_LEVEL} XP</bdi> · {xpToNext(effectiveXP)} {isAr ? 'للمستوى التالي' : 'to next level'}
                 </div>
               </div>
 
@@ -429,8 +436,8 @@ export default function ProfileScreen() {
               </div>
               <div className="duo-stat-card">
                 <span className="duo-stat-card-val" style={{ display: 'inline-flex', alignItems: 'center', gap: 5 }}>
-                  <Lightning size={18} weight="fill" color="#2F4A6D" aria-hidden="true" />
-                  <span>{globalXP}</span>
+                  <Lightning size={18} weight="fill" color="#FFD43B" aria-hidden="true" />
+                  <span>{effectiveXP}</span>
                 </span>
                 <span className="duo-stat-card-lbl">{isAr ? 'النقاط' : 'Total XP'}</span>
               </div>
@@ -487,31 +494,6 @@ export default function ProfileScreen() {
                   onChange={() => {
                     playSfx?.('click');
                     setSfxEnabled(!sfxEnabled);
-                  }}
-                />
-              </div>
-
-              <div className="duo-row-item">
-                <span className="duo-row-label" style={{ display: 'inline-flex', alignItems: 'center', gap: 11 }}>
-                  <span
-                    className="lum-tile-icon lum-tile-icon--xs"
-                    style={{ backgroundColor: isDark ? '#2F4A6D' : '#B5482F' }}
-                    aria-hidden="true"
-                  >
-                    {isDark ? (
-                      <Moon size={16} weight="fill" color="#FFFFFF" />
-                    ) : (
-                      <Sun size={16} weight="fill" color="#FFFFFF" />
-                    )}
-                  </span>
-                  <span>{isAr ? 'المظهر الداكن' : 'Dark Mode'}</span>
-                </span>
-                <Toggle
-                  checked={isDark}
-                  aria-label={isAr ? 'المظهر الداكن' : 'Dark Mode'}
-                  onChange={() => {
-                    playSfx?.('click');
-                    setAppTheme(isDark ? 'light' : 'dark');
                   }}
                 />
               </div>

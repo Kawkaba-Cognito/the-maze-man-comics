@@ -343,12 +343,11 @@ export function SpeedMatchEngine({
 
     if (grade.won) {
       playSfx?.('win');
-      awardLadderWin?.('speed-match', block.lv, LADDER_LEVELS);
     } else {
       playSfx?.('error');
     }
     onResult?.({ won: grade.won, score: grade.score, summary, grade });
-  }, [stopLoop, playSfx, assessmentMode, t.motor, awardLadderWin, onResult]);
+  }, [stopLoop, playSfx, assessmentMode, t.motor, onResult]);
 
   const finishFreeRun = useCallback(() => {
     if (endedRef.current) return;

@@ -1,5 +1,7 @@
 import React, { useState, useRef, useCallback, useEffect, useMemo, Suspense } from 'react';
 import { useApp } from '../../../../../../context/AppContext';
+import { getSavedLevelStars, recordLevelReward } from '../../../../../../lib/rewardSystem';
+import PlayResults from '../../../../shared/PlayResults';
 import {
   TrainingMenuBar,
   TrainingPlayHeader,
@@ -7,7 +9,6 @@ import {
   TrainingQuitModal,
   TrainingChallengeHandoff,
 } from '../../../../shared/TrainingChrome';
-import { TrainingLevelGrid } from '../../../../shared/TrainingScreens';
 import PlanetPath from '../../../../shared/PlanetPath/PlanetPath.jsx';
 import '../../../attention/games/cancellation/cancelAtlas.css';
 import HubScienceLink from '../../../../shared/HubScienceLink';
@@ -148,7 +149,7 @@ const UI = {
 };
 
 export default function WordleGame({ onBack, workoutMode = false, cosmosAutoPlay = false, assessmentMode = false, onAssessmentComplete, onAssessmentExit, assessmentLabel, assessmentStep, assessmentDomainId = 'language' }) {
-  const { playSfx, currentLang, awardLadderWin, awardFreeRun } = useApp();
+  const { playSfx, currentLang, awardLadderWin, awardFreeRun, awardPoints } = useApp();
   const isAr = currentLang === 'ar';
   const t = isAr ? UI.ar : UI.en;
   const [cosmosEmbed, setCosmosEmbed] = useState(false);
@@ -277,14 +278,28 @@ export default function WordleGame({ onBack, workoutMode = false, cosmosAutoPlay
         words: r.found.length,
         ts: new Date().toISOString(),
       });
+      let basePts = 0;
       if (grade.won && r.mode === 'level') {
         p.done[`lad-${r.lv}`] = true;
-        awardLadderWin('wordle', r.lv, LADDER_LEVELS);
+        basePts = awardLadderWin('wordle', r.lv, LADDER_LEVELS) ?? 0;
       }
       saveWordleProfile(p);
       setProfile(p);
+
+      if (r.mode === 'level') {
+        const reward = recordLevelReward({
+          gameKey: 'wordle',
+          tier: 'lad',
+          level: r.lv,
+          res: { won: grade.won, stars: grade.stars, correct: r.found.length },
+          baseClaimedPoints: basePts,
+        });
+        if (reward.extraBonusPoints > 0) awardPoints?.(reward.extraBonusPoints);
+        return reward;
+      }
+      return null;
     },
-    [profile, doneMap, awardLadderWin],
+    [profile, doneMap, awardLadderWin, awardPoints],
   );
 
   const finishRound = useCallback(
@@ -320,9 +335,11 @@ export default function WordleGame({ onBack, workoutMode = false, cosmosAutoPlay
       if (r.mode === 'level') {
         trialLogRef.current?.finish({ won: grade.won, vfs: grade.vfs, words: r.found.length });
         trialLogRef.current = null;
+        const reward = persistLevel(r, grade);
         setLastResult({
           type: 'level',
           r: { lv: r.lv },
+          reward,
           stats: {
             won: grade.won,
             vfs: grade.vfs,
@@ -332,7 +349,6 @@ export default function WordleGame({ onBack, workoutMode = false, cosmosAutoPlay
             score: r.score,
           },
         });
-        persistLevel(r, grade);
         setPhase('res');
         return;
       }
@@ -741,6 +757,7 @@ export default function WordleGame({ onBack, workoutMode = false, cosmosAutoPlay
             count={LADDER_LEVELS}
             isUnlocked={() => true}
             isDone={(lv) => !!doneMap[`lad-${lv}`]}
+            stars={(lv) => Math.max(getSavedLevelStars('wordle', 'lad', lv), doneMap[`lad-${lv}`] ? 1 : 0)}
             sublabel={(lv) => wordleSublabel(lv, isAr)}
             bands={WORDLE_BANDS(isAr)}
             sections={WORDLE_SECTIONS}
@@ -1046,85 +1063,54 @@ export default function WordleGame({ onBack, workoutMode = false, cosmosAutoPlay
       />
 
       {phase === 'res' && lastResult?.type === 'level' && (
-        <div className="ct-fq-training-shell ct-fq-training-shell--hub-light">
-          <div className="ct-fq-screen ct-fq-training-screen">
-            <TrainingMenuBar
-              onBack={() => {
-                setLastResult(null);
-                clearPlay();
-                setPhase('hub');
-              }}
-              playSfx={playSfx}
-              variant="paper"
-              center={
-                <div style={{ textAlign: 'center' }}>
-                  <div className="ct-fq-training-title ct-fq-training-title-sm">
-                    {lastResult.stats.won ? t.resultsPass : t.resultsLevelRetryTitle}
-                  </div>
-                </div>
-              }
-            />
-            <div className="ct-fq-sbig">{lastResult.stats.vfs}</div>
-            <div className="ct-fq-ies-lbl">{t.vfs}</div>
-            <div className="ct-fq-rm ct-fq-rm-training">
-              <div className="ct-fq-rmi">
-                <div className="ct-fq-rv">{lastResult.stats.timeUsed}s</div>
-                <div className="ct-fq-rl">{t.time}</div>
-              </div>
-              <div className="ct-fq-rmi">
-                <div className="ct-fq-rv">{lastResult.stats.words}</div>
-                <div className="ct-fq-rl">{t.wordsFound}</div>
-              </div>
-              <div className="ct-fq-rmi">
-                <div className="ct-fq-rv">{lastResult.stats.score}</div>
-                <div className="ct-fq-rl">{t.totalScore}</div>
-              </div>
-              <div className="ct-fq-rmi">
-                <div className="ct-fq-rv">
-                  {'★'.repeat(lastResult.stats.stars)}
-                  {'☆'.repeat(3 - lastResult.stats.stars)}
-                </div>
-                <div className="ct-fq-rl">{t.stars}</div>
-              </div>
-            </div>
-            <div className="ct-fq-row">
-              {lastResult.stats.won && lastResult.r.lv < LADDER_LEVELS && (
-                <button
-                  type="button"
-                  className="ct-fq-btn ct-fq-btn-pri"
-                  onClick={() => {
-                    playSfx('click');
-                    setLastResult(null);
-                    startLevelGame(lastResult.r.lv + 1);
-                  }}
-                >
-                  {t.nextLv}
-                </button>
-              )}
-              <button
-                type="button"
-                className="ct-fq-btn ct-fq-btn-ghost"
-                onClick={() => {
-                  playSfx('click');
+        <div className="ct-fq-training-shell ct-fq-training-shell--hub-light cx-page">
+          <PlayResults
+            isAr={isAr}
+            title={lastResult.stats.won ? t.resultsPass : t.resultsLevelRetryTitle}
+            tone={lastResult.stats.won ? 'success' : 'retry'}
+            reward={lastResult.reward}
+            headline={{ value: lastResult.stats.vfs, label: t.vfs }}
+            stats={[
+              { value: `${lastResult.stats.timeUsed}s`, label: t.time },
+              { value: lastResult.stats.words, label: t.wordsFound },
+              { value: lastResult.stats.score, label: t.totalScore },
+            ]}
+            actions={[
+              lastResult.stats.won && lastResult.r.lv < LADDER_LEVELS ? {
+                key: 'next',
+                label: t.nextLv,
+                onClick: () => {
+                  setLastResult(null);
+                  startLevelGame(lastResult.r.lv + 1);
+                },
+              } : null,
+              {
+                key: 'retry',
+                label: lastResult.stats.won ? t.replay : t.retry,
+                variant: lastResult.stats.won && lastResult.r.lv < LADDER_LEVELS ? 'ghost' : 'primary',
+                onClick: () => {
                   setLastResult(null);
                   startLevelGame(lastResult.r.lv);
-                }}
-              >
-                {t.retry}
-              </button>
-              <button
-                type="button"
-                className="ct-fq-btn ct-fq-btn-ghost"
-                onClick={() => {
+                },
+              },
+              {
+                key: 'levels',
+                label: t.menu,
+                variant: 'ghost',
+                onClick: () => {
                   setLastResult(null);
                   clearPlay();
                   setPhase('levels');
-                }}
-              >
-                {t.menu}
-              </button>
-            </div>
-          </div>
+                },
+              },
+            ]}
+            onMenu={() => {
+              setLastResult(null);
+              clearPlay();
+              setPhase('hub');
+            }}
+            playSfx={playSfx}
+          />
         </div>
       )}
 

@@ -154,15 +154,15 @@ function GameLoading({ isAr }) {
         flexDirection: 'column',
         alignItems: 'center',
         justifyContent: 'center',
-        background: '#F2EEE6',
-        color: '#1B1F24',
-        fontFamily: "'Inter', 'Cairo', system-ui, sans-serif",
+        background: '#243D80',
+        color: '#FFFFFF',
+        fontFamily: "'Fredoka', 'Nunito', 'Cairo', system-ui, sans-serif",
         fontSize: 17,
         fontWeight: 700,
         gap: 10,
       }}
     >
-      <Sparkle size={34} weight="duotone" color="#2F4A6D" />
+      <Sparkle size={34} weight="duotone" color="#FFD43B" />
       <span>{isAr ? 'جارِ التحميل...' : 'Loading...'}</span>
     </div>
   );

@@ -112,6 +112,7 @@ export default function PlayHud({
   // is unaffected. Passed, it turns the single most important on-screen fact
   // (what am I hunting for) into something a screen reader can actually say.
   targetAriaLabel,
+  streak = 0,
   onMenu,
   onPause,
   menuAriaLabel,
@@ -261,6 +262,12 @@ export default function PlayHud({
               <div className="ct-fq-gl">{t.score}</div>
             </div>
           )}
+          {streak >= 2 ? (
+            <div className="ct-fq-gs bb-hud-streak" aria-label={`Streak ${streak}`}>
+              <div className="ct-fq-gv bb-hud-streak-v">×{streak}</div>
+              <div className="ct-fq-gl">{t.streak || 'Streak'}</div>
+            </div>
+          ) : null}
         </div>
         </div>
       </TrainingPlayHeader>

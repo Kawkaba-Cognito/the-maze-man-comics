@@ -1,36 +1,14 @@
-import React, { useId } from 'react';
+import React, { useEffect, useId, useState } from 'react';
+import { Flame, Sparkle, Star } from '@phosphor-icons/react';
 import { TrainingMenuBar } from './TrainingChrome';
 import { STR_COMMON } from './trainingStrings';
-/* Its own styles AND its own --fq-* tokens live here. Imported explicitly even
- * though PlayHud imports the same file: today this only renders in games that
- * also mount the HUD, so the CSS arrives by luck. A game that used results
- * WITHOUT the HUD would get the unstyled screen PlayHud already shipped once —
- * a shared component must carry its own styles. */
+import { assetUrl } from '../../../lib/assetUrl';
+import StarChestBar from '../../../components/shared/StarChestBar';
+/* Its own styles AND its own --fq-* tokens live here. */
 import './playHud.css';
 
 /*
- * PlayResults — the screen every game shows when a run ends.
- *
- * ── Why this exists ───────────────────────────────────────────────────────
- * Thirteen games hand-rolled this screen. They all say the same four things —
- * "the run is over", one headline number, some secondary figures, and two ways
- * out — but they said it in thirteen layouts, with the stats mashed into a
- * single run-together line ("3 rounds · 40 pts", "✓ 8 · 120 pts") that no two
- * games punctuated the same way.
- *
- * Modelled on Cancellation's, which is the platform standard: a big headline
- * number with a caption under it, then quieter lines, then Play again / Menu.
- *
- * ── The shape ─────────────────────────────────────────────────────────────
- *   headline  { value, label }   the one number that IS the result
- *   stats     [{ value, label }] optional secondary figures, as columns
- *   notes     [string]           quiet lines: personal bests, context
- *   extra     node               anything game-specific (a capacity readout,
- *                                a science panel link) — an escape hatch, but
- *                                one that keeps the surrounding frame identical
- *
- * `onAgain` is optional: a game with nothing to replay (a finished level)
- * simply omits it and gets a single Menu button.
+ * PlayResults — Unified Victory & Reward Theater + Retry Screen.
  */
 export default function PlayResults({
   isAr,
@@ -46,6 +24,7 @@ export default function PlayResults({
   playSfx,
   actions,
   tone = 'neutral',
+  reward = null,
 }) {
   const L = isAr ? STR_COMMON.ar : STR_COMMON.en;
   const rows = (stats || []).filter(Boolean);
@@ -53,6 +32,37 @@ export default function PlayResults({
   const resultActions = (actions || []).filter(Boolean);
   const titleId = useId();
   const displayTitle = title || L.freeGameOver;
+
+  const isWin = tone === 'success' || (reward?.stars || 0) > 0;
+  const earnedStars = reward?.stars || (isWin ? 2 : 0);
+  const targetPts = Number(reward?.totalPoints) || 0;
+  const [shownPts, setShownPts] = useState(targetPts > 0 ? 0 : targetPts);
+
+  useEffect(() => {
+    if (!isWin || earnedStars <= 0) return undefined;
+    const timers = [];
+    for (let i = 1; i <= Math.min(3, earnedStars); i += 1) {
+      timers.push(window.setTimeout(() => {
+        playSfx?.(`star${i}`);
+      }, 110 + (i - 1) * 160));
+    }
+    return () => timers.forEach((id) => window.clearTimeout(id));
+  }, [isWin, earnedStars, playSfx]);
+
+  useEffect(() => {
+    if (!targetPts || targetPts <= 0) {
+      setShownPts(0);
+      return undefined;
+    }
+    let frame = 0;
+    const steps = 14;
+    const id = window.setInterval(() => {
+      frame += 1;
+      setShownPts(Math.min(targetPts, Math.round((frame / steps) * targetPts)));
+      if (frame >= steps) window.clearInterval(id);
+    }, 24);
+    return () => window.clearInterval(id);
+  }, [targetPts]);
 
   return (
     <div className="ct-play-results" dir={isAr ? 'rtl' : 'ltr'}>
@@ -63,11 +73,63 @@ export default function PlayResults({
         center={<span className="ct-play-results-kicker">{isAr ? 'النتيجة' : 'Results'}</span>}
       />
 
-      <main className={`ct-play-results-card ct-play-results-card--${tone}`} aria-labelledby={titleId}>
-        <span className="ct-play-results-mark" aria-hidden="true">
-          {tone === 'success' ? '✓' : tone === 'retry' ? '↻' : '◇'}
-        </span>
+      <main className={`ct-play-results-card ct-play-results-card--${tone}${isWin ? ' bb-results-win' : ''}`} aria-labelledby={titleId}>
+        {isWin ? (
+          <div className="bb-win-stars-arch" aria-label={isAr ? `${earnedStars} من 3 نجوم` : `${earnedStars} of 3 stars`}>
+            {[1, 2, 3].map((n) => (
+              <span
+                key={n}
+                className={`bb-win-star-slot bb-win-star-slot--s${n}${n <= earnedStars ? ' is-earned' : ''}`}
+                style={{ '--star-delay': `${90 + (n - 1) * 140}ms` }}
+              >
+                <Star size={n === 2 ? 42 : 32} weight="fill" />
+              </span>
+            ))}
+          </div>
+        ) : (
+          <img
+            src={assetUrl(
+              tone === 'retry'
+                ? 'Assets/brand/stickers-2026/mascot.webp'
+                : 'Assets/brand/stickers-2026/trophy.webp'
+            )}
+            alt=""
+            draggable="false"
+            className="bb-results-sticker"
+          />
+        )}
+
         <h2 id={titleId} className="ct-play-results-title">{displayTitle}</h2>
+
+        {tone === 'retry' && reward?.nearMiss ? (
+          <div className="bb-near-miss-pill">
+            <Sparkle size={14} weight="fill" />
+            <span>{isAr ? 'قريب جداً! جولة أخرى وتفوز!' : 'So close! One more try!'}</span>
+          </div>
+        ) : null}
+
+        {isWin && reward ? (
+          <div className="bb-reward-chips">
+            {targetPts > 0 ? (
+              <span className="bb-reward-chip bb-reward-chip--xp">
+                <Sparkle size={14} weight="fill" />
+                <span>+{shownPts} {isAr ? 'نقطة' : 'pts'}</span>
+              </span>
+            ) : null}
+            {reward.winStreak >= 2 ? (
+              <span className="bb-reward-chip bb-reward-chip--streak">
+                <Flame size={14} weight="fill" />
+                <span>{isAr ? `سلسلة ×${reward.winStreak}` : `Streak ×${reward.winStreak}`}</span>
+              </span>
+            ) : null}
+            {reward.newStars > 0 ? (
+              <span className="bb-reward-chip bb-reward-chip--star">
+                <Star size={14} weight="fill" />
+                <span>+{reward.newStars} ★</span>
+              </span>
+            ) : null}
+          </div>
+        ) : null}
 
         {headline ? (
           <div className="ct-play-results-headline">
@@ -87,6 +149,12 @@ export default function PlayResults({
           </div>
         ) : null}
 
+        {(isWin || (reward && reward.chestReady)) ? (
+          <div className="bb-results-chest-wrap">
+            <StarChestBar compact isAr={isAr} playSfx={playSfx} />
+          </div>
+        ) : null}
+
         {lines.length ? (
           <div className="ct-play-results-notes">
             {lines.map((n, i) => <p key={i}>{n}</p>)}
@@ -96,21 +164,24 @@ export default function PlayResults({
         {extra ? <div className="ct-play-results-extra">{extra}</div> : null}
 
         <div className="ct-play-results-actions">
-          {resultActions.length ? resultActions.map((action, index) => (
-            <button
-              key={action.key || action.label || index}
-              type="button"
-              className={`ct-fq-btn ${action.variant === 'ghost' ? 'ct-fq-btn-ghost' : 'ct-fq-btn-pri'}`}
-              onClick={() => { playSfx?.('click'); action.onClick?.(); }}
-            >
-              {action.label}
-            </button>
-          )) : (
+          {resultActions.length ? resultActions.map((action, index) => {
+            const isHero = action.key === 'next' || (!action.variant && index === 0) || action.variant === 'primary';
+            return (
+              <button
+                key={action.key || action.label || index}
+                type="button"
+                className={`ct-fq-btn ${action.variant === 'ghost' ? 'ct-fq-btn-ghost' : 'ct-fq-btn-pri'}${isHero ? ' bb-btn-hero' : ''}`}
+                onClick={() => { playSfx?.('click'); action.onClick?.(); }}
+              >
+                {action.label}
+              </button>
+            );
+          }) : (
             <>
               {onAgain ? (
                 <button
                   type="button"
-                  className="ct-fq-btn ct-fq-btn-pri"
+                  className="ct-fq-btn ct-fq-btn-pri bb-btn-hero"
                   onClick={() => { playSfx?.('click'); onAgain(); }}
                 >
                   {againLabel || L.freePlayAgain || L.again}

@@ -121,11 +121,11 @@ const CSS = `
 .vr-popup { position:absolute; left:50%; top:calc(152px + env(safe-area-inset-top)); transform:translateX(-50%); pointer-events:none; z-index:15; text-align:center;
   font-family:'Archivo Black',system-ui,sans-serif; font-size:18px; letter-spacing:2px; opacity:0; text-shadow:0 2px 6px rgba(255,255,255,0.85); }
 
-.vr-pausebtn { position:absolute; top:calc(20px + env(safe-area-inset-top)); left:calc(50% + 60px); transform:none;
-  z-index:20; pointer-events:all; background:linear-gradient(180deg,#FCFBF8 0%,#EDE7DA 100%); border:1.5px solid rgba(255,255,255,0.92); border-radius:50%;
-  width:42px; height:42px; color:#1B1F24; font-size:14px; cursor:pointer; display:none;
-  align-items:center; justify-content:center; box-shadow:0 6px 14px rgba(27,31,36,0.14), inset 0 -2px 4px rgba(0,0,0,0.1); }
-.vr-pausebtn:hover { transform:translateY(-1px); }
+.vr-pausebtn { position:absolute; top:calc(18px + env(safe-area-inset-top)); left:50%; transform:translateX(-50%);
+  z-index:20; pointer-events:all; background:linear-gradient(180deg,#3254AD 0%,#1E3575 100%); border:2px solid rgba(154,198,255,0.48); border-radius:14px;
+  width:44px; height:44px; color:#FFFFFF; font-size:14px; cursor:pointer; display:none;
+  align-items:center; justify-content:center; box-shadow:0 5px 0 #0F1C45; }
+.vr-pausebtn:hover { transform:translateX(-50%) translateY(-1px); }
 
 /* Steering is a SWIPE, so the controls are a hint, not a target. The two 90px
    thumb circles that used to sit here were pure decoration — pointer-events:none
@@ -475,16 +475,16 @@ const HTML = `
   </div>
 
   <div class="vr-screen" id="vr-menuscreen">
-    <div class="vr-menu-eyebrow">Clay Studio &middot; Sky Flight</div>
-    <div class="vr-game-logo">CLAY<br>PLANE</div>
-    <div class="vr-tagline">Glide Through Sunlit Clay Canyons</div>
-    <div class="vr-menu-meta"><span>3 Sky Lanes</span><span>Clay Star Burst</span><span>Endless</span></div>
+    <div class="vr-menu-eyebrow" id="vr-eyebrow">NAYZAK GAMES &middot; 3D FLIGHT</div>
+    <div class="vr-game-logo" id="vr-logo">VOID<br>RUNNER</div>
+    <div class="vr-tagline" id="vr-tagline">Dodge Obstacles &amp; Collect Gems at Warp Speed</div>
+    <div class="vr-menu-meta"><span id="vr-meta1">3 Lanes</span><span id="vr-meta2">Pulse Cannon</span><span id="vr-meta3">Endless</span></div>
     <div class="vr-best-badge" id="vr-menubest">&#127942; BEST: 0</div>
     <button class="vr-neon-btn vr-neon-btn-primary" id="vr-btnplay" type="button" style="margin-bottom:12px">&#9654; &nbsp;START RUN</button>
     <button class="vr-neon-btn vr-neon-btn-secondary" id="vr-btnscores" type="button" style="margin-bottom:8px">&#127942; &nbsp;HIGH SCORES</button>
     <button class="vr-neon-btn vr-neon-btn-secondary" id="vr-btnsettings" type="button" style="margin-bottom:8px">&#9881; &nbsp;SETTINGS</button>
     <button class="vr-neon-btn vr-neon-btn-secondary" id="vr-btnhow" type="button" style="margin-bottom:8px">? &nbsp;HOW TO PLAY</button>
-    <button class="vr-neon-btn vr-neon-btn-secondary" id="vr-btnexit" type="button" style="opacity:0.5">&#10005; &nbsp;EXIT</button>
+    <button class="vr-neon-btn vr-neon-btn-secondary" id="vr-btnexit" type="button">&#10005; &nbsp;EXIT</button>
   </div>
 
   <div class="vr-sub-screen" id="vr-highscorescreen">
@@ -555,8 +555,8 @@ const HTML = `
 
   <div class="vr-screen" id="vr-gameoverscreen" style="display:none">
     <div style="font-size:52px;margin-bottom:8px">&#128165;</div>
-    <h2 class="vr-go-title">FLIGHT OVER</h2>
-    <p class="vr-go-sub">YOUR CLAY PLANE TOUCHED DOWN IN THE CANYON</p>
+    <h2 class="vr-go-title" id="vr-gotitle">FLIGHT OVER</h2>
+    <p class="vr-go-sub" id="vr-gosub">GREAT RUN — READY FOR ANOTHER FLIGHT?</p>
     <div class="vr-stats-row">
       <div class="vr-stat-card"><span class="vr-sv" id="vr-goscore">0</span><span class="vr-sl">SCORE</span></div>
       <div class="vr-stat-card"><span class="vr-sv" id="vr-golevel">1</span><span class="vr-sl">LEVEL</span></div>
@@ -580,9 +580,31 @@ const HTML = `
  * HUD updates 60x/second and is cheaper and simpler driven directly, same
  * pattern already used by the Babylon rooms' overlayEl.innerHTML HUDs.
  */
-function createVoidRunner(root, THREE, { onBack, isAppSfxOn, isAppMusicOn }) {
+function createVoidRunner(root, THREE, { onBack, isAppSfxOn, isAppMusicOn, isAr, awardPoints }) {
   const isTouch = typeof navigator !== 'undefined' && (navigator.maxTouchPoints > 0 || 'ontouchstart' in window);
   const q = (sel) => root.querySelector(sel);
+  if (isAr) {
+    const setTxt = (id, txt) => { const el = q('#' + id); if (el) el.textContent = txt; };
+    setTxt('vr-eyebrow', 'نيزك جيمز · طيران ثلاثي الأبعاد');
+    const logo = q('#vr-logo'); if (logo) logo.textContent = 'عدّاء الفضاء';
+    setTxt('vr-tagline', 'تفادَ العقبات واجمع الجواهر بأقصى سرعة');
+    setTxt('vr-meta1', '٣ مسارات');
+    setTxt('vr-meta2', 'مدفع النبض');
+    setTxt('vr-meta3', 'بلا نهاية');
+    setTxt('vr-btnplay', '▶  ابدأ الطيران');
+    setTxt('vr-btnscores', '🏆  أعلى النتائج');
+    setTxt('vr-btnsettings', '⚙  الإعدادات');
+    setTxt('vr-btnhow', '?  كيف تلعب');
+    setTxt('vr-btnexit', '✕  خروج');
+    setTxt('vr-gotitle', 'انتهت الرحلة');
+    setTxt('vr-gosub', 'أداء رائع — هل أنت مستعد لمحاولة جديدة؟');
+    setTxt('vr-btnagain', '▶  العب مجدداً');
+    setTxt('vr-btngoscores', '🏆  النتائج');
+    setTxt('vr-btngomenu', '◀  القائمة الرئيسية');
+    setTxt('vr-btnresume', '▶  متابعة');
+    setTxt('vr-btnpausesettings', '⚙  الإعدادات');
+    setTxt('vr-btnpausemenu', '◀  القائمة الرئيسية');
+  }
   const canvas = q('#vr-canvas');
 
   // ── AUDIO ENGINE ──
@@ -622,7 +644,7 @@ function createVoidRunner(root, THREE, { onBack, isAppSfxOn, isAppMusicOn }) {
     osc.stop(audioCtx.currentTime + delay + dur + 0.05);
   }
   function sfxDodge() {
-    if (!audioCtx) return;
+    if (!audioCtx || !settings.sfxOn || !appSfxOn()) return;
     const osc = audioCtx.createOscillator();
     const gain = audioCtx.createGain();
     osc.connect(gain); gain.connect(audioCtx.destination);
@@ -635,7 +657,7 @@ function createVoidRunner(root, THREE, { onBack, isAppSfxOn, isAppMusicOn }) {
   }
   function sfxGem() { [523, 659, 784, 1047].forEach((f, i) => playTone(f, 'sine', 0.12, 0.08, i * 0.05)); }
   function sfxDeath() {
-    if (!audioCtx) return;
+    if (!audioCtx || !settings.sfxOn || !appSfxOn()) return;
     [60, 80, 100, 120].forEach((f) => {
       const buf = audioCtx.createBuffer(1, audioCtx.sampleRate * 0.5, audioCtx.sampleRate);
       const d = buf.getChannelData(0);
@@ -2433,7 +2455,8 @@ export default function VoidRunnerGame({ onBack }) {
    * game's own synthesized score is governed solely by its in-game MUSIC
    * ON/OFF button, which is why the app gate below is a constant.
    */
-  const { sfxEnabled } = useApp();
+  const { sfxEnabled, currentLang, awardPoints } = useApp();
+  const isAr = currentLang === 'ar';
   const instanceRef = useRef(null);
   const sfxOnRef = useRef(sfxEnabled);
   sfxOnRef.current = sfxEnabled;
@@ -2452,11 +2475,25 @@ export default function VoidRunnerGame({ onBack }) {
           onBack: () => onBackRef.current?.(),
           isAppSfxOn: () => sfxOnRef.current,
           isAppMusicOn: () => true,
+          isAr,
+          awardPoints,
         });
       })
       .catch(() => {
         if (cancelled) return;
-        root.innerHTML = '<div style="position:absolute;inset:0;display:flex;align-items:center;justify-content:center;text-align:center;padding:24px;color:#ffe6b0;font-family:sans-serif">Requires an internet connection to load Void Runner.</div>';
+        root.textContent = '';
+        const wrap = document.createElement('div');
+        wrap.style.cssText = 'position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:16px;text-align:center;padding:24px;color:#FFFFFF;background:#243D80;font-family:sans-serif';
+        const msg = document.createElement('div');
+        msg.textContent = isAr ? 'يتطلب اتصالاً بالإنترنت لتحميل عدّاء الفضاء.' : 'Requires an internet connection to load Void Runner.';
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.textContent = isAr ? 'رجوع' : 'BACK';
+        btn.style.cssText = 'padding:12px 26px;border-radius:999px;border:2px solid #A8ECFF;background:#1986EE;color:#fff;font-weight:700;cursor:pointer';
+        btn.addEventListener('click', () => onBackRef.current?.());
+        wrap.appendChild(msg);
+        wrap.appendChild(btn);
+        root.appendChild(wrap);
       });
 
     return () => {

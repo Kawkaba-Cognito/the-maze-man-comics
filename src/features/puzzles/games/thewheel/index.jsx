@@ -471,7 +471,7 @@ export default function TheWheelGame({ onBack }) {
     </div>
   );
 
-  const Board = ({ activeIdx, key: which }) => (
+  const Board = ({ activeIdx, which }) => (
     <div className="tw-board">
       {teams.map((tm, i) => (
         <div key={tm.name + i} className={`tw-team${i === activeIdx ? ' is-turn' : ''}`} style={{ '--tw-team': tm.colour }}>
@@ -615,7 +615,7 @@ export default function TheWheelGame({ onBack }) {
     const ti = wRound % teams.length;
     body = (
       <>
-        <Board activeIdx={ti} key="wheel" />
+        <Board activeIdx={ti} which="wheel" />
         <Host />
         <Wheel big={wStage === 'spin' || wStage === 'spinning'} />
         <div className="tw-said">
@@ -679,7 +679,7 @@ export default function TheWheelGame({ onBack }) {
     const worth = runWorth(sRun.calls + 1);
     body = (
       <>
-        <Board activeIdx={ti} key="streak" />
+        <Board activeIdx={ti} which="streak" />
         <Host />
         <div className="gc-label">{isAr ? sRun.pool.titleAr : sRun.pool.title}</div>
         <div className="tw-runbar">
@@ -730,7 +730,7 @@ export default function TheWheelGame({ onBack }) {
     const ti = rIdx % teams.length;
     body = (
       <>
-        <Board activeIdx={ti} key="ranked" />
+        <Board activeIdx={ti} which="ranked" />
         <Host />
         <div className="gc-question">{isAr ? rPuzzle.promptAr : rPuzzle.prompt}</div>
         {!rResult ? (

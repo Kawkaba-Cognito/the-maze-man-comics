@@ -1,17 +1,32 @@
-import React from 'react';
+import React, { Suspense } from 'react';
 import { KonstaProvider } from 'konsta/react';
 import { useApp } from '../context/AppContext';
 import { resolveActiveTabId } from './BottomTabBar';
 import HomeScreen from './screens/HomeScreen';
-import DomainsScreen from './screens/DomainsScreen';
-import PuzzlesScreen from './screens/PuzzlesScreen';
-import ProfileScreen from './screens/ProfileScreen';
 import PaywallModal from './modals/PaywallModal';
+import { lazyWithRetry } from '../lib/lazyWithRetry';
+
+const DomainsScreen = lazyWithRetry(() => import('./screens/DomainsScreen'), 'DomainsScreen');
+const PuzzlesScreen = lazyWithRetry(() => import('./screens/PuzzlesScreen'), 'PuzzlesScreen');
+const ProfileScreen = lazyWithRetry(() => import('./screens/ProfileScreen'), 'ProfileScreen');
+
+function ShellFallback() {
+  return (
+    <div className="bb-fullscreen-loader">
+      <div className="bb-loader-cubes" aria-hidden="true">
+        <span style={{ background: '#FF4A5B' }} />
+        <span style={{ background: '#FFB81C' }} />
+        <span style={{ background: '#22C8FF' }} />
+        <span style={{ background: '#2CE66B' }} />
+      </div>
+    </div>
+  );
+}
 
 /**
- * Block Blast! Full-Screen Arcade Shell:
- * Zero sidebars, zero bottom tab bars, zero SaaS clutter — pure centered
- * Royal Sapphire arcade stage with instant 1-tap play.
+ * NAYZAK GAMES Full-Screen Arcade Shell:
+ * Renders ONLY the active screen and lazy-loads secondary screens so first
+ * paint stays fast and lightweight.
  */
 export default function AppShell() {
   const { activeTab, appTheme, currentLang } = useApp();
@@ -23,37 +38,35 @@ export default function AppShell() {
     <KonstaProvider theme="ios" dark={isDark}>
       <div className={`k-ios bb-arcade-root${isDark ? ' dark' : ''}`} dir={isAr ? 'rtl' : 'ltr'}>
         <div id="ui-shell" className="bb-shell-fullscreen">
-          {/* 1. Block Blast Home Screen (Logo + Adventure + Classic + More Games) */}
-          <div
-            id="screen-home"
-            className={`ui-screen ${currentTab === 'home' ? 'active' : ''}`}
-          >
-            <HomeScreen />
-          </div>
+          {currentTab === 'home' && (
+            <div id="screen-home" className="ui-screen active">
+              <HomeScreen />
+            </div>
+          )}
 
-          {/* 2. Brain Games Grid */}
-          <div
-            id="screen-domains"
-            className={`ui-screen ${currentTab === 'domains' ? 'active' : ''}`}
-          >
-            <DomainsScreen />
-          </div>
+          {currentTab === 'domains' && (
+            <div id="screen-domains" className="ui-screen active">
+              <Suspense fallback={<ShellFallback />}>
+                <DomainsScreen />
+              </Suspense>
+            </div>
+          )}
 
-          {/* 3. Puzzles Grid */}
-          <div
-            id="screen-puzzles"
-            className={`ui-screen ${currentTab === 'puzzles' ? 'active' : ''}`}
-          >
-            <PuzzlesScreen />
-          </div>
+          {currentTab === 'puzzles' && (
+            <div id="screen-puzzles" className="ui-screen active">
+              <Suspense fallback={<ShellFallback />}>
+                <PuzzlesScreen />
+              </Suspense>
+            </div>
+          )}
 
-          {/* 4. Stats & Settings */}
-          <div
-            id="screen-profile"
-            className={`ui-screen ${currentTab === 'profile' ? 'active' : ''}`}
-          >
-            <ProfileScreen />
-          </div>
+          {currentTab === 'profile' && (
+            <div id="screen-profile" className="ui-screen active">
+              <Suspense fallback={<ShellFallback />}>
+                <ProfileScreen />
+              </Suspense>
+            </div>
+          )}
         </div>
 
         <PaywallModal />

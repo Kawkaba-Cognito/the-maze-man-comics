@@ -225,6 +225,31 @@ const CUES = {
   hint: [
     { from: NOTE.E5, type: 'sine', dur: 0.30, gain: 0.30, cut: 3200, click: true, clickGain: 0.20, overtone: true }
   ],
+
+  // ── 10. REWARD STARS, STREAK & CHEST ──
+  star1: [
+    { from: NOTE.C5, type: 'sine', dur: 0.22, gain: 0.30, cut: 3200, click: true, clickGain: 0.22, overtone: true }
+  ],
+  star2: [
+    { from: NOTE.E5, type: 'sine', dur: 0.24, gain: 0.32, cut: 3500, click: true, clickGain: 0.24, overtone: true }
+  ],
+  star3: [
+    { from: NOTE.G5, at: 0.00, type: 'sine', dur: 0.20, gain: 0.32, cut: 3800, click: true, clickGain: 0.24, overtone: true },
+    { from: NOTE.C6, at: 0.08, type: 'sine', dur: 0.42, gain: 0.38, cut: 4200, click: true, clickGain: 0.28, overtone: true }
+  ],
+  streak: [
+    { from: NOTE.D5, at: 0.00, type: 'sine', dur: 0.14, gain: 0.28, cut: 3400, click: true, clickGain: 0.22 },
+    { from: 739.99, at: 0.06, type: 'sine', dur: 0.16, gain: 0.30, cut: 3600, click: true, clickGain: 0.24 },
+    { from: NOTE.A5, at: 0.12, type: 'sine', dur: 0.26, gain: 0.34, cut: 4000, click: true, clickGain: 0.26, overtone: true }
+  ],
+  chest: [
+    { from: NOTE.C4, at: 0.00, type: 'sine', dur: 0.22, gain: 0.28, cut: 2800, click: true, clickGain: 0.20 },
+    { from: NOTE.G4, at: 0.08, type: 'sine', dur: 0.24, gain: 0.30, cut: 3000, click: true, clickGain: 0.22 },
+    { from: NOTE.C5, at: 0.16, type: 'sine', dur: 0.26, gain: 0.32, cut: 3400, click: true, clickGain: 0.24 },
+    { from: NOTE.E5, at: 0.24, type: 'sine', dur: 0.28, gain: 0.34, cut: 3600, click: true, clickGain: 0.26 },
+    { from: NOTE.G5, at: 0.32, type: 'sine', dur: 0.34, gain: 0.36, cut: 3800, click: true, clickGain: 0.28 },
+    { from: NOTE.C6, at: 0.42, type: 'sine', dur: 1.15, gain: 0.42, cut: 4400, click: true, clickGain: 0.30, overtone: true }
+  ],
 };
 
 const CARTOON_AUDIO_MAP = {

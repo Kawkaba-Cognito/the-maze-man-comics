@@ -30,9 +30,9 @@ function pwaPlugin() {
   return VitePWA({
     registerType: 'autoUpdate',
     manifest: {
-      name: 'NAYZAK MIND',
-      short_name: 'Nayzak Mind',
-      description: 'Tactile Light Clay cognitive training and mind puzzles studio',
+      name: 'NAYZAK GAMES',
+      short_name: 'Nayzak Games',
+      description: 'NAYZAK GAMES — Cognitive Training, Logic Puzzles & Group Arcade',
       // Served from GitHub Pages under the project base — the installed PWA must
       // launch into the app, not the domain root.
       start_url: WEB_BASE,
@@ -40,8 +40,8 @@ function pwaPlugin() {
       display: 'fullscreen',
       display_override: ['fullscreen', 'standalone', 'minimal-ui'],
       orientation: 'portrait',
-      background_color: '#F2EEE6',
-      theme_color: '#F2EEE6',
+      background_color: '#EFE5D3',
+      theme_color: '#EFE5D3',
       lang: 'en',
       categories: ['education', 'entertainment', 'games'],
       icons: [
@@ -72,10 +72,10 @@ function pwaPlugin() {
       // install stays tiny and can't wedge first interaction.
       // No 'manifest.webmanifest' here on purpose — vite-plugin-pwa injects the
       // manifest into the precache itself, so listing it again precached it twice.
-      globPatterns: ['**/*.{css,html,svg,ico,woff2}', 'icons/**/*.png'],
-      // index.html is the ONE file that must never be served from a cache the
-      // deploy can outlive — see the navigation rule below. Every other HTML
-      // (the standalone episode page) still precaches normally.
+      // Precache only the tiny app shell CSS/icons/fonts (manifest icons are
+      // injected automatically; SVGs & game chunks are cached at runtime).
+      // Excluding dev prototype HTMLs cuts install precache from >5 MB to <1 MB.
+      globPatterns: ['**/*.{css,ico,woff2}'],
       globIgnores: ['index.html'],
       // vite-plugin-pwa defaults this to 'index.html', which registers a
       // NavigationRoute serving the PRECACHED shell for every navigation. That

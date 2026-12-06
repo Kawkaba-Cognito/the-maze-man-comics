@@ -8,6 +8,7 @@ import { TUTORIAL_UI } from './tutorialContent';
 import { usePuzzleTutorial } from './usePuzzleTutorial';
 import { useApp } from '../../../context/AppContext';
 import { puzzleWinPoints } from '../../../lib/points';
+import { recordPuzzleReward } from '../../../lib/rewardSystem';
 import { makeHint, makeTrialHint } from './useHint';
 
 export function NumberPuzzleFrame({
@@ -32,8 +33,9 @@ export function NumberPuzzleFrame({
 }) {
   const [screen, setScreen] = useState('hub');
   const tutLabels = TUTORIAL_UI[isAr ? 'ar' : 'en'];
-  const { awardPoints, points, spendPoints } = useApp();
+  const { awardPoints } = useApp();
   const awardedRef = useRef(false);
+  const [winReward, setWinReward] = useState(null);
 
   const tutorial = usePuzzleTutorial(puzzleId, isAr, {
     onStartGame: (n) => {
@@ -66,11 +68,15 @@ export function NumberPuzzleFrame({
     if (trialMode) return;
     if (solved && !awardedRef.current) {
       awardedRef.current = true;
-      awardPoints(puzzleWinPoints(size, sizes));
+      const basePts = puzzleWinPoints(size, sizes);
+      const reward = recordPuzzleReward({ puzzleId, size, elapsed, basePoints: basePts });
+      setWinReward(reward);
+      awardPoints(basePts + reward.extraBonusPoints);
     } else if (!solved) {
       awardedRef.current = false;
+      setWinReward(null);
     }
-  }, [solved, size, awardPoints, trialMode, sizes]);
+  }, [solved, size, elapsed, puzzleId, awardPoints, trialMode, sizes]);
 
   const hubCenter = (
     <>
@@ -99,7 +105,7 @@ export function NumberPuzzleFrame({
       })
     : null;
 
-  const frameCtx = { onboarding, trialMode, applyCell: null };
+  const frameCtx = { onboarding, trialMode, applyCell: null, winReward, isAr, hasFrame: true };
 
   if (view === 'hub') {
     return (
@@ -151,9 +157,18 @@ export function NumberPuzzleFrame({
           menuAriaLabel={t.menu}
         />
         <div className="ct-puzzle-play-body">
-          {!trialMode ? <PuzzleHint>{hint}</PuzzleHint> : null}
+          {!trialMode && solved ? (
+            <PuzzleWinBanner
+              t={t}
+              elapsed={elapsed}
+              playSfx={playSfx}
+              onPlayAgain={() => newGame(size)}
+              onChangeSize={() => setScreen('hub')}
+            />
+          ) : null}
+          {!trialMode && !solved ? <PuzzleHint>{hint}</PuzzleHint> : null}
           {children}
-          {!trialMode ? (
+          {!trialMode && !solved ? (
             <div className="ct-puzzle-stats">
               <span>{t.time(elapsed)}</span>
             </div>
@@ -163,15 +178,6 @@ export function NumberPuzzleFrame({
           ) : null}
           {!trialMode && !solved ? (
             <PuzzleToolbar t={t} playSfx={playSfx} onNew={() => newGame(size)} onReset={onReset} hint={hintCfg} />
-          ) : null}
-          {!trialMode && solved ? (
-            <PuzzleWinBanner
-              t={t}
-              elapsed={elapsed}
-              playSfx={playSfx}
-              onPlayAgain={() => newGame(size)}
-              onChangeSize={() => setScreen('hub')}
-            />
           ) : null}
         </div>
         <PuzzleOnboardingLayer onboarding={onboarding} config={config} steps={steps} isAr={isAr} playSfx={playSfx} />

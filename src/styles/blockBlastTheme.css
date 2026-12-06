@@ -54,7 +54,16 @@ html[data-home-theme='dark'] {
   --clay-surface-2: #152148;
   --clay-ink: #FFFFFF;
   --clay-ink-muted: #B6CCF5;
+  --clay-navy: #42D4FF;
+  --clay-navy-deep: #188EF2;
+  --clay-sage: #2CE66B;
+  --clay-sage-deep: #138A3A;
+  --clay-terracotta: #FF5C6C;
+  --clay-terracotta-deep: #D92638;
   --clay-border: rgba(124, 172, 255, 0.24);
+  --fq-sur: #182756;
+  --fq-card: #1D2E60;
+  --fq-bdr: rgba(124, 176, 255, 0.28);
   --clay-font-display: 'Fredoka', 'Nunito', 'Cairo', system-ui, sans-serif;
   --clay-font-body: 'Nunito', 'Inter', 'Cairo', system-ui, sans-serif;
 }
@@ -975,16 +984,115 @@ html[data-home-theme] .pz-studio-game .ct-tangram-board {
     inset 0 4px 12px rgba(5, 10, 28, 0.72) !important;
 }
 
-html[data-home-theme] .pz-studio-game .ct-puzzle-cell,
-html[data-home-theme] .pz-studio-game .ct-puzzle-numkey,
+html[data-home-theme] .pz-studio-game .ct-puzzle-cell:not(.ct-puzzle-cell--filled):not(.ct-puzzle-cell--shaded):not(.ct-puzzle-cell--kakuro-block):not(.ct-puzzle-cell--kakuro-given):not(.ct-puzzle-cell--fixed):not(.ct-puzzle-cell--given):not(.ct-puzzle-cell--selected):not(.ct-puzzle-cell--t0):not(.ct-puzzle-cell--t1),
+html[data-home-theme] .pz-studio-game .ct-puzzle-numkey:not(.ct-nonogram-tool--active):not(.ct-puzzle-numkey--clear),
 html[data-home-theme] .pz-studio-game .ct-slide-tile {
   background: linear-gradient(180deg, #243A78 0%, #1A2C5E 100%) !important;
-  border: 1.5px solid rgba(124, 176, 255, 0.28) !important;
+  border-color: rgba(124, 176, 255, 0.28);
   color: #FFFFFF !important;
   font-family: var(--bb-font-display) !important;
   box-shadow:
     0 3px 0 #0C1536,
-    inset 0 2px 2px rgba(255, 255, 255, 0.16) !important;
+    inset 0 2px 2px rgba(255, 255, 255, 0.16);
+}
+
+/* Preserve Sudoku 2x3 & 3x3 sub-grid dividers + KenKen inline cage borders */
+html[data-home-theme] .pz-studio-game .ct-puzzle-grid--sudoku .ct-puzzle-cell {
+  border-color: rgba(124, 176, 255, 0.24);
+}
+html[data-home-theme] .pz-studio-game .ct-puzzle-grid--sudoku .ct-puzzle-cell--box-r {
+  border-right: 3px solid #FFD43B !important;
+}
+html[data-home-theme] .pz-studio-game .ct-puzzle-grid--sudoku .ct-puzzle-cell--box-b {
+  border-bottom: 3px solid #FFD43B !important;
+}
+
+/* Nonogram filled cells & active tool */
+html[data-home-theme] .pz-studio-game .ct-puzzle-cell--filled {
+  background: linear-gradient(180deg, #42D4FF 0%, #1986EE 100%) !important;
+  border-color: #A8ECFF !important;
+  box-shadow: inset 0 2px 3px rgba(255, 255, 255, 0.45), 0 2px 4px rgba(5, 10, 28, 0.5) !important;
+}
+html[data-home-theme] .pz-studio-game .ct-nonogram-tool--active {
+  background: linear-gradient(180deg, #56F88A 0%, #1CC451 100%) !important;
+  color: #FFFFFF !important;
+  border-color: #AEFFC6 !important;
+}
+html[data-home-theme] .pz-studio-game .ct-nonogram-clue {
+  color: #CFE0FF !important;
+}
+
+/* Hitori shaded cells */
+html[data-home-theme] .pz-studio-game .ct-puzzle-cell--shaded {
+  background: #0A1026 !important;
+  border-color: rgba(255, 212, 59, 0.35) !important;
+  color: transparent !important;
+  box-shadow: inset 0 3px 8px rgba(0, 0, 0, 0.75) !important;
+}
+
+/* Kakuro blocks & givens */
+html[data-home-theme] .pz-studio-game .ct-puzzle-cell--kakuro-block {
+  background: #0B122B !important;
+  border-color: rgba(124, 176, 255, 0.16) !important;
+  color: #FFD43B !important;
+}
+html[data-home-theme] .pz-studio-game .ct-puzzle-cell--kakuro-given {
+  background: linear-gradient(180deg, #2D4A92 0%, #1F346E 100%) !important;
+  color: #FFD43B !important;
+}
+
+/* Takuzu fixed cell ring */
+html[data-home-theme] .pz-studio-game .ct-puzzle-cell--takuzu-fixed {
+  box-shadow: inset 0 0 0 3px #FFD43B !important;
+}
+
+/* KenKen cage labels & legend */
+html[data-home-theme] .pz-studio-game .ct-puzzle-cage-label {
+  color: #FFD43B !important;
+  font-weight: 800 !important;
+}
+html[data-home-theme] .pz-studio-game .ct-kenken-legend,
+html[data-home-theme] .pz-studio-game .ct-kenken-legend * {
+  color: #CFE0FF !important;
+}
+
+/* Mobile-friendly NumberPad (>=44px tap targets, no edge clip) */
+html[data-home-theme] .pz-studio-game .ct-puzzle-numpad {
+  max-width: min(94vw, 380px) !important;
+  margin-inline: auto !important;
+  padding-inline: 6px !important;
+  box-sizing: border-box !important;
+}
+html[data-home-theme] .pz-studio-game .ct-puzzle-numkey {
+  min-height: 44px !important;
+  min-width: 44px !important;
+}
+
+/* Puzzle Hub, Win Banner & Tutorial Onboarding Contrast */
+html[data-home-theme] .pz-studio-game .ct-puzzle-hub-title,
+html[data-home-theme] .pz-studio-game .ct-puzzle-win-title,
+html[data-home-theme] .pz-studio-game .mm-tut-step-title,
+html[data-home-theme] .pz-studio-game .mm-tut-ready-heading,
+html[data-home-theme] .pz-studio-game .ct-puzzle-error {
+  color: #FFFFFF !important;
+}
+html[data-home-theme] .pz-studio-game .ct-puzzle-win-meta,
+html[data-home-theme] .pz-studio-game .mm-tut-body,
+html[data-home-theme] .pz-studio-game .mm-tut-note,
+html[data-home-theme] .pz-studio-game .mm-tut-check,
+html[data-home-theme] .pz-studio-game .mm-tut-ready-sub {
+  color: #CFE0FF !important;
+}
+html[data-home-theme] .pz-studio-game .mm-tut-practice-bar-inner {
+  background: #162554 !important;
+  border-color: rgba(124, 176, 255, 0.35) !important;
+  color: #FFFFFF !important;
+}
+html[data-home-theme] .pz-studio-game .ct-puzzle-error {
+  background: rgba(255, 74, 91, 0.22) !important;
+  border: 1.5px solid #FF6675 !important;
+  border-radius: 12px !important;
+  padding: 6px 12px !important;
 }
 
 html[data-home-theme] .pz-studio-game .ct-puzzle-cell--fixed,
@@ -2087,4 +2195,1989 @@ html[data-home-theme] .pz-studio-game .bb-tray-slot--open,
   font-weight: 700;
   color: #FFFFFF;
   text-shadow: 0 2px 0 #0D1638;
+}
+
+
+/* ============================================================================
+ * 13. FULL-AUDIT P0/P1 CONTRAST, GROUP GAMES, SPEED MATCH, PROFILE & A11Y FIXES
+ * ============================================================================ */
+
+/* ── 13.1 PlanetPath [data-section], Survival, Coach & Chrome High-Specificity ── */
+html body .duo-game-modal-host .cpp-page .cpp-path .cpp-node[data-section] .cpp-orb,
+html[data-home-theme] body .duo-game-modal-host .cpp-page .cpp-path .cpp-node[data-section] .cpp-orb {
+  background: linear-gradient(180deg, #2A458F 0%, #1A2D63 100%) !important;
+  border: 2.5px solid rgba(132, 182, 255, 0.48) !important;
+  box-shadow: 0 6px 0 #0D1638, inset 0 3px 3px rgba(255, 255, 255, 0.24) !important;
+}
+
+html body .duo-game-modal-host .cpp-page .cpp-path .cpp-node[data-section] .cpp-num,
+html[data-home-theme] body .duo-game-modal-host .cpp-page .cpp-path .cpp-node[data-section] .cpp-num {
+  color: #FFFFFF !important;
+}
+
+html body .duo-game-modal-host .cpp-page .cpp-path .cpp-node[data-section].cpp-node--current .cpp-orb,
+html[data-home-theme] body .duo-game-modal-host .cpp-page .cpp-path .cpp-node[data-section].cpp-node--current .cpp-orb {
+  background: linear-gradient(180deg, #FFD94A 0%, #F59E0B 100%) !important;
+  border-color: #FFF0A8 !important;
+  box-shadow: 0 6px 0 #9E5900, 0 0 24px rgba(255, 212, 59, 0.55) !important;
+}
+
+html body .duo-game-modal-host .cpp-page .cpp-path .cpp-node[data-section].cpp-node--current .cpp-num,
+html[data-home-theme] body .duo-game-modal-host .cpp-page .cpp-path .cpp-node[data-section].cpp-node--current .cpp-num {
+  color: #1A1200 !important;
+}
+
+html body .duo-game-modal-host .cpp-page .cpp-path .cpp-node[data-section].cpp-node--done .cpp-orb,
+html[data-home-theme] body .duo-game-modal-host .cpp-page .cpp-path .cpp-node[data-section].cpp-node--done .cpp-orb {
+  background: linear-gradient(180deg, #54F788 0%, #22C956 100%) !important;
+  border-color: #9AFFB8 !important;
+  box-shadow: 0 6px 0 #117D32 !important;
+}
+
+html body .duo-game-modal-host .cpp-page .cpp-band-name,
+html body .duo-game-modal-host .cpp-page .cpp-path .cpp-band-name,
+html body .duo-game-modal-host .cpp-page .cpp-path .cpp-sub,
+html body .duo-game-modal-host .ct-play-results-card .ct-fq-sbig,
+html body .duo-game-modal-host .cx-rule-name,
+html body .duo-game-modal-host .cx-review-name,
+html body .duo-game-modal-host .ct-mot-countdown-num,
+html body .duo-game-modal-host .c3d-countdown-val,
+html body .duo-game-modal-host .ct-sg-title,
+html body .duo-game-modal-host .ct-ts-over-title,
+html body .duo-game-modal-host .ct-ss-over-title,
+html body .duo-game-modal-host .ct-rh-win-title {
+  color: #FFFFFF !important;
+  text-shadow: 0 2px 0 rgba(8, 14, 38, 0.55) !important;
+}
+
+html body .duo-game-modal-host .cpp-page .cpp-path .cpp-sub {
+  color: #CFE0FF !important;
+}
+
+html body .duo-game-modal-host .ct-survival-intro-go,
+html body .duo-game-modal-host .cpp-help-btn,
+html body .duo-game-modal-host .cpp-help-card .ct-fq-btn,
+html body .duo-game-modal-host .ct-coach-next,
+html body .duo-game-modal-host .c3d-cta,
+html body .duo-game-modal-host .gk-primary {
+  background: linear-gradient(180deg, #56F88A 0%, #1CC451 100%) !important;
+  border: 2px solid #AEFFC6 !important;
+  color: #FFFFFF !important;
+  text-shadow: 0 2px 0 #0E6E2B !important;
+  box-shadow: 0 5px 0 #0F7A30 !important;
+}
+
+html body .duo-game-modal-host .ct-coach-mode-pill,
+html body .duo-game-modal-host .ct-coach-target-badge,
+html body .duo-game-modal-host .ct-coach-await-hint {
+  background: #14224E !important;
+  color: #FFD43B !important;
+  border: 1.5px solid rgba(255, 212, 59, 0.45) !important;
+}
+
+html body .duo-game-modal-host .cpp-page .ct-training-menubar .ct-training-chrome-btn,
+html body .duo-game-modal-host .ct-training-menubar .ct-training-chrome-btn,
+html[data-home-theme] .pz-studio-game .ct-training-menubar .ct-training-chrome-btn,
+html[data-home-theme] .pz-studio-game .ct-training-play-header .ct-training-chrome-btn {
+  background: linear-gradient(180deg, #3254AD 0%, #1E3575 100%) !important;
+  border: 2px solid rgba(154, 198, 255, 0.48) !important;
+  color: #FFFFFF !important;
+  box-shadow: 0 4px 0 #0F1C45 !important;
+}
+
+html body .duo-game-modal-host .ct-training-menubar .ct-training-chrome-btn svg,
+html[data-home-theme] .pz-studio-game .ct-training-chrome-btn svg {
+  color: #FFFFFF !important;
+  stroke: #FFFFFF !important;
+}
+
+/* Mirror Back Chevron in RTL Arabic */
+[dir='rtl'] .ct-training-chrome-btn[aria-label*='رجوع'] svg,
+[dir='rtl'] .ct-training-chrome-btn[aria-label*='القائمة'] svg,
+[dir='rtl'] .ct-training-chrome-btn[aria-label='Back'] svg,
+[dir='rtl'] .ct-training-chrome-btn[aria-label='Menu'] svg {
+  transform: scaleX(-1);
+}
+
+/* ── 13.2 Speed Match: Fix Invisible White-on-White KEY Reference Cards ─────── */
+html body .duo-game-modal-host .cx-atlas .ct-sm-legend-pair,
+html body .duo-game-modal-host .ct-sm-legend-pair,
+html body .duo-game-modal-host .ct-sm-key-pair,
+html body .duo-game-modal-host .ct-sm-legend-item,
+html body .duo-game-modal-host .ct-sm-legend > div {
+  background: linear-gradient(180deg, #213672 0%, #15234E 100%) !important;
+  border: 2px solid rgba(132, 182, 255, 0.48) !important;
+  color: #FFFFFF !important;
+  box-shadow: 0 4px 0 #0B1330 !important;
+}
+
+html body .duo-game-modal-host .cx-atlas .ct-sm-legend-digit,
+html body .duo-game-modal-host .ct-sm-legend-label,
+html body .duo-game-modal-host .ct-sm-hud,
+html body .duo-game-modal-host .ct-sm-hud *,
+html body .duo-game-modal-host .ct-training-play-title,
+html body .duo-game-modal-host .ct-training-play-sub,
+html[data-home-theme] .pz-studio-game .ct-training-menubar-title,
+html[data-home-theme] .pz-studio-game .ct-puzzle-screen--hub h1,
+html[data-home-theme] .pz-studio-game .ct-puzzle-screen--hub h2,
+html[data-home-theme] .pz-studio-game .ct-puzzle-numkey--clear,
+html[data-home-theme] .pz-studio-game .ct-puzzle-numkey--clear * {
+  color: #FFFFFF !important;
+}
+
+/* The Wheel Dr. Kawkab Host Speech Bubble & Helper Text */
+.pz-studio-game .tw-bubble {
+  background: linear-gradient(180deg, #213672 0%, #15234E 100%) !important;
+  border: 2px solid rgba(132, 182, 255, 0.45) !important;
+  color: #FFFFFF !important;
+  box-shadow: 0 6px 0 #0C1536 !important;
+}
+.pz-studio-game .tw-bubble b {
+  color: #FFD43B !important;
+}
+.pz-studio-game .tw-sub,
+.pz-studio-game .tw-hint,
+.pz-studio-game .gc-root p {
+  color: #CFE0FF !important;
+}
+
+/* ── 13.3 c3dProto & Dark-Mode Modal Overrides (Kill Cream/Grey Leaks) ────── */
+html body .duo-game-modal-host .c3d-icon-btn,
+html body .duo-game-modal-host .c3d-target-chip {
+  background: #172758 !important;
+  color: #FFFFFF !important;
+  border: 2px solid rgba(132, 182, 255, 0.42) !important;
+}
+
+html body .duo-game-modal-host .c3d-tag {
+  color: #FFD43B !important;
+}
+
+html body .duo-game-modal-host .c3d-timebar {
+  background: #111C40 !important;
+}
+
+html[data-home-theme='dark'] body .duo-game-modal-host .ct-mph.duo-mode-hub .ct-mph-planet.duo-mode-card,
+html[data-home-theme='dark'] body .duo-game-modal-host .ct-play-results-card,
+html[data-home-theme='dark'] body .duo-game-modal-host .ct-coach-bubble {
+  background: linear-gradient(180deg, #213672 0%, #15234E 100%) !important;
+  border-color: rgba(124, 176, 255, 0.34) !important;
+  color: #FFFFFF !important;
+}
+
+/* ── 13.4 ProfileScreen Contrast & Sticky Header ──────────────────────────── */
+#screen-profile .nayzak-header {
+  position: sticky !important;
+  top: 0 !important;
+  z-index: 30 !important;
+}
+
+#screen-profile .duo-row-label,
+#screen-profile .duo-row-label span,
+#screen-profile .duo-card-title,
+#screen-profile .duo-section-title,
+#screen-profile .duo-identity-name,
+#screen-profile .duo-xp-label,
+#screen-profile .duo-stat-card-val,
+#screen-profile .lum-screen-title {
+  color: #FFFFFF !important;
+}
+
+#screen-profile .duo-stat-card-lbl,
+#screen-profile .duo-card-sub,
+#screen-profile .lum-date-label {
+  color: #CFE0FF !important;
+}
+
+#screen-profile .duo-lvl-badge,
+#screen-profile .duo-level-badge {
+  background: linear-gradient(180deg, #FFD94A 0%, #F59E0B 100%) !important;
+  color: #1A1200 !important;
+  border: 1.5px solid #FFF0A8 !important;
+  font-weight: 800 !important;
+}
+
+/* ── 13.5 Group Games (GroupShell & The Wheel) Royal Sapphire Unification ─── */
+html[data-home-theme] .pz-studio-game .gc-root,
+.pz-studio-game .gc-root {
+  background: linear-gradient(180deg, #3A61BC 0%, #27438B 54%, #172756 100%) !important;
+  color: #FFFFFF !important;
+  font-family: var(--bb-font-body) !important;
+  min-height: 100dvh !important;
+  width: 100% !important;
+}
+
+.pz-studio-game .gc-head {
+  background: rgba(18, 30, 68, 0.94) !important;
+  border-bottom: 2px solid rgba(124, 176, 255, 0.28) !important;
+  backdrop-filter: blur(10px) !important;
+  z-index: 40 !important;
+}
+
+.pz-studio-game .gc-back {
+  min-width: 44px !important;
+  min-height: 44px !important;
+  background: linear-gradient(180deg, #3254AD 0%, #1E3575 100%) !important;
+  border: 2px solid rgba(154, 198, 255, 0.45) !important;
+  color: #FFFFFF !important;
+  border-radius: 14px !important;
+}
+
+.pz-studio-game .gc-title,
+.pz-studio-game .gc-handoff-name,
+.pz-studio-game .gc-word,
+.pz-studio-game .gc-question,
+.pz-studio-game .gc-card,
+.pz-studio-game .gc-card *,
+.pz-studio-game .tw-set,
+.pz-studio-game .tw-set-name,
+.pz-studio-game .tw-title {
+  color: #FFFFFF !important;
+}
+
+.pz-studio-game .gc-title,
+.pz-studio-game .gc-word,
+.pz-studio-game .gc-handoff-name {
+  font-family: var(--bb-font-display) !important;
+}
+
+.pz-studio-game .gc-label,
+.pz-studio-game .gc-handoff-kicker,
+.pz-studio-game .gc-sub,
+.pz-studio-game .tw-set-sub {
+  color: #CFE0FF !important;
+}
+
+.pz-studio-game .gc-input,
+.pz-studio-game .gc-player-input,
+.pz-studio-game input[type='text'] {
+  background: #131F48 !important;
+  border: 2px solid rgba(124, 176, 255, 0.38) !important;
+  color: #FFFFFF !important;
+  border-radius: 14px !important;
+}
+
+.pz-studio-game .gc-btn {
+  width: 100% !important;
+  max-width: 380px !important;
+  margin-inline: auto !important;
+  background: linear-gradient(180deg, #56F88A 0%, #1CC451 100%) !important;
+  border: 2.5px solid #AEFFC6 !important;
+  border-radius: 999px !important;
+  color: #FFFFFF !important;
+  font-family: var(--bb-font-display) !important;
+  font-weight: 700 !important;
+  text-shadow: 0 2px 0 #0E6E2B !important;
+  box-shadow: 0 6px 0 #0F7A30 !important;
+}
+
+.pz-studio-game .gc-chip,
+.pz-studio-game .gc-pill {
+  background: #172758 !important;
+  border: 1.5px solid rgba(124, 176, 255, 0.36) !important;
+  color: #FFFFFF !important;
+}
+
+.pz-studio-game .gc-chip.is-on,
+.pz-studio-game .gc-pill.is-on,
+.pz-studio-game .tw-set.is-on {
+  background: linear-gradient(180deg, #3FCFFF 0%, #188EF2 100%) !important;
+  border-color: #A8ECFF !important;
+  color: #FFFFFF !important;
+}
+
+/* ── 13.6 Tangram, Flow & Bridges Legacy Cream Fixes ──────────────────────── */
+.pz-studio-game .ct-flow-cell {
+  border-color: rgba(124, 176, 255, 0.22) !important;
+}
+
+.pz-studio-game .ct-bridges-isle {
+  fill: #243A78 !important;
+  stroke: #72A6FF !important;
+}
+
+.pz-studio-game .ct-bridges-isle-num {
+  fill: #FFFFFF !important;
+}
+
+.pz-studio-game .ct-bridges-line {
+  stroke: #42D4FF !important;
+}
+
+/* ── 13.7 Accessibility: Focus-Visible & Reduced Motion (WCAG 2.2) ────────── */
+.bb-giant-btn:focus-visible,
+.bb-icon-pill:focus-visible,
+.bb-domain-cube:focus-visible,
+.bb-app-tile:focus-visible,
+.bb-game-choice-btn:focus-visible,
+.bb-void-feature-btn:focus-visible,
+.bb-setting-row:focus-visible,
+.bb-close-btn:focus-visible,
+.bb-filter-pill:focus-visible {
+  outline: 3px solid #FFD43B !important;
+  outline-offset: 3px !important;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .bb-logo-cube,
+  .bb-giant-btn::after,
+  .lum-primary-cta,
+  .lum-primary-cta::after,
+  .bb-adv-tile.is-current,
+  .bb-loader-cubes span,
+  .bb-board-wrap.is-shaking,
+  .bb-classic-score.is-bump,
+  .bb-cell.is-clear-preview {
+    animation: none !important;
+    transition-duration: 0.01ms !important;
+  }
+}
+
+
+/* ── 13.8 Void Runner Royal Sapphire Arcade Theme Override ────────────────── */
+.vr-root {
+  background: linear-gradient(180deg, #3A61BC 0%, #27438B 54%, #172756 100%) !important;
+  color: #FFFFFF !important;
+  font-family: var(--bb-font-body) !important;
+}
+
+.vr-root .vr-screen,
+.vr-root .vr-sub-screen {
+  background: radial-gradient(circle at 50% 20%, rgba(74, 128, 255, 0.35) 0%, rgba(16, 26, 62, 0.94) 100%) !important;
+  color: #FFFFFF !important;
+}
+
+.vr-root .vr-game-logo,
+.vr-root .vr-sub-title,
+.vr-root .vr-go-title,
+.vr-root .vr-screen h2 {
+  font-family: var(--bb-font-display) !important;
+  color: #FFD43B !important;
+  text-shadow: 0 4px 0 #9E3F00, 0 8px 20px rgba(0, 0, 0, 0.5) !important;
+}
+
+.vr-root .vr-menu-eyebrow,
+.vr-root .vr-tagline,
+.vr-root .vr-go-sub,
+.vr-root .vr-setting-label,
+.vr-root .vr-how-text {
+  color: #CFE0FF !important;
+}
+
+.vr-root .vr-menu-meta span,
+.vr-root .vr-best-badge,
+.vr-root .vr-hud-block,
+.vr-root .vr-liveshud,
+.vr-root .vr-stat-card {
+  background: linear-gradient(180deg, #213672 0%, #15234E 100%) !important;
+  border: 2px solid rgba(124, 176, 255, 0.38) !important;
+  color: #FFFFFF !important;
+  box-shadow: 0 5px 0 #0C1536 !important;
+}
+
+.vr-root .vr-hud-label,
+.vr-root .vr-sl {
+  color: #B6CCF5 !important;
+}
+
+.vr-root .vr-hud-val,
+.vr-root .vr-sv {
+  color: #FFFFFF !important;
+  font-family: var(--bb-font-display) !important;
+}
+
+.vr-root .vr-neon-btn-primary {
+  background: linear-gradient(180deg, #56F88A 0%, #1CC451 100%) !important;
+  border: 2.5px solid #AEFFC6 !important;
+  border-radius: 999px !important;
+  color: #FFFFFF !important;
+  font-family: var(--bb-font-display) !important;
+  text-shadow: 0 2px 0 #0E6E2B !important;
+  box-shadow: 0 6px 0 #0F7A30 !important;
+}
+
+.vr-root .vr-neon-btn-secondary {
+  background: linear-gradient(180deg, #2C4BA0 0%, #1B2F6B 100%) !important;
+  border: 2px solid rgba(132, 182, 255, 0.42) !important;
+  border-radius: 999px !important;
+  color: #FFFFFF !important;
+  font-family: var(--bb-font-display) !important;
+  box-shadow: 0 5px 0 #0D1638 !important;
+  opacity: 1 !important;
+}
+
+
+/* ============================================================================
+ * 14. WARM SUNLIT BEIGE ARCADE THEME (REPLACES ROYAL BLUE ACROSS ENTIRE APP)
+ * ============================================================================ */
+
+:root,
+html[data-home-theme='light'],
+html[data-home-theme='dark'] {
+  --bb-bg-top: #FAF4E8;
+  --bb-bg-mid: #EFE5D3;
+  --bb-bg-bot: #DFD0B8;
+  --bb-board-bg: #D8C7AC;
+  --bb-board-frame: #BFA886;
+  --bb-cell-empty: #E8DBC6;
+  --bb-cell-empty-border: rgba(120, 96, 66, 0.22);
+  --bb-card-bg: linear-gradient(180deg, #FFFDF8 0%, #F4EBD9 100%);
+  --bb-card-well: #E8DBC6;
+  --bb-card-border: #D4C1A3;
+  --bb-ink: #2B2118;
+  --bb-ink-muted: #6B5844;
+
+  /* Shared app & training tokens */
+  --surface: #EFE5D3;
+  --surface-raised: #FFFDF8;
+  --ink: #2B2118;
+  --ink-dim: #6B5844;
+  --line: rgba(120, 96, 66, 0.24);
+  --play-surface: linear-gradient(180deg, #FAF4E8 0%, #EFE5D3 54%, #DFD0B8 100%);
+  --play-surface-flat: #EFE5D3;
+  --game-ink: #2B2118;
+  --clay-bg: #EFE5D3;
+  --clay-surface: #FFFDF8;
+  --clay-surface-2: #F4EBD9;
+  --clay-ink: #2B2118;
+  --clay-ink-muted: #6B5844;
+  --clay-navy: #3D2E20;
+  --clay-navy-deep: #2B2118;
+  --clay-border: #D4C1A3;
+  --fq-sur: #F4EBD9;
+  --fq-card: #FFFDF8;
+  --fq-bdr: #D4C1A3;
+  --fq-txt: #2B2118;
+  --fq-mut: #6B5844;
+}
+
+/* ── 14.1 Full-Screen Warm Beige Backdrops ────────────────────────────────── */
+html,
+body,
+.nayzak-page,
+html[data-home-theme='dark'] .nayzak-page,
+.bb-screen,
+.bb-classic-screen,
+.bb-fullscreen-loader,
+html body .duo-game-modal-host,
+html body .ct-domain-game-stage,
+html body .ct-domain-game-stage:has([data-gameplay-active='true']),
+html body .ct-domain-game-stage:has(.cancellation-task-game .ct-fq-play[data-gameplay-active='true']),
+html body .ct-domain-game-stage::before,
+html body .ct-domain-game-stage:has([data-gameplay-active='true'])::before,
+html body .ct-domain-game-stage::after,
+html body .cx-page,
+html body .duo-game-modal-host .cx-atlas,
+html body .duo-game-modal-host .ct-fq-training-shell,
+html body .duo-game-modal-host .ct-fq-training-shell--mode-cosmos,
+html body .duo-game-modal-host .ct-fq-training-shell--hub-light,
+html body .duo-game-modal-host .ct-fq-training-screen,
+html body .duo-game-modal-host .ct-fq-training-screen--hub,
+html body .duo-game-modal-host .cancellation-task-game.ct-fq-root,
+html body .duo-game-modal-host .ct-survival-intro,
+html body .duo-game-modal-host .ct-fq-menu,
+html body .duo-game-modal-host .cpp-page,
+html body .duo-game-modal-host .ct-play-results,
+html body .duo-game-modal-host .ct-fq-root,
+html body .duo-game-modal-host .ct-lv-select,
+html[data-home-theme='dark'] body .ct-domain-game-stage,
+html[data-home-theme='dark'] body .ct-domain-game-stage:has([data-gameplay-active='true']),
+html[data-home-theme='dark'] body .ct-domain-game-stage::before,
+html[data-home-theme='dark'] body .ct-domain-game-stage:has([data-gameplay-active='true'])::before,
+html[data-home-theme='dark'] body .ct-fq-training-shell,
+html[data-home-theme='dark'] body .ct-fq-training-shell--mode-cosmos,
+html[data-home-theme] .pz-studio-game,
+html[data-home-theme] .pz-studio-game > .ct-puzzle-screen,
+html[data-home-theme] .pz-studio-game .ct-puzzle-screen--hub,
+html[data-home-theme] .pz-studio-game .ct-puzzle-screen--play,
+html[data-home-theme] .pz-studio--hub,
+html[data-home-theme] .pz-studio--category,
+html[data-home-theme] .pz-studio-game .gc-root,
+.pz-studio-game .gc-root,
+.vr-root {
+  background-color: #EFE5D3 !important;
+  background-image:
+    radial-gradient(circle at 50% 14%, rgba(255, 252, 245, 0.92) 0%, transparent 58%),
+    linear-gradient(180deg, #FAF4E8 0%, #EFE5D3 54%, #DFD0B8 100%) !important;
+  color: #2B2118 !important;
+}
+
+.cancellation-task-game,
+.ct-fq-training-shell,
+.cx-atlas,
+.ct-fq-bar,
+.ct-fq-cbw,
+.ct-fq-pbw,
+.ct-play-results {
+  --fq-txt: #2B2118 !important;
+  --fq-mut: #6B5844 !important;
+  --fq-sur: #F4EBD9 !important;
+  --fq-card: #FFFDF8 !important;
+}
+
+/* ── 14.2 Top Bars, Icons, Crown Score, Logo Sub & Headers ────────────────── */
+.nayzak-header,
+.nayzak-header.duo-styled-header,
+html[data-home-theme='dark'] .nayzak-header,
+.pz-studio-game .gc-head {
+  background: rgba(250, 244, 232, 0.94) !important;
+  border-bottom: 2px solid #D9C8AC !important;
+  box-shadow: 0 6px 18px rgba(74, 54, 30, 0.08) !important;
+  color: #2B2118 !important;
+}
+
+.nayzak-header-title,
+.bb-topbar-title,
+.bb-fullscreen-loader,
+.bb-classic-score {
+  color: #2B2118 !important;
+  text-shadow: 0 2px 0 rgba(255, 255, 255, 0.7) !important;
+}
+
+.nayzak-header-subtitle {
+  color: #6B5844 !important;
+}
+
+.bb-crown-score {
+  padding: 6px 14px;
+  border-radius: 999px;
+  background: #3D2E20;
+  border: 2px solid #6B523B;
+  color: #FFD43B !important;
+  text-shadow: 0 2px 0 #1C140D !important;
+  box-shadow: 0 4px 0 #241A11;
+}
+
+.bb-best-badge {
+  background: #3D2E20 !important;
+  border-color: #6B523B !important;
+  color: #FFD43B !important;
+  box-shadow: 0 4px 0 #241A11 !important;
+}
+
+.bb-logo-sub {
+  background: rgba(61, 46, 32, 0.12) !important;
+  border: 1.5px solid rgba(61, 46, 32, 0.2) !important;
+  color: #3D2E20 !important;
+}
+
+.bb-icon-pill,
+.pz-studio-game .gc-back,
+.vr-root .vr-pausebtn,
+html body .duo-game-modal-host .ct-training-chrome-btn,
+html body .duo-game-modal-host .cpp-page .ct-training-menubar .ct-training-chrome-btn,
+html body .duo-game-modal-host .ct-training-menubar .ct-training-chrome-btn,
+html[data-home-theme] .pz-studio-game .ct-training-chrome-btn,
+html[data-home-theme] .pz-studio-game .ct-training-menubar .ct-training-chrome-btn,
+html[data-home-theme] .pz-studio-game .ct-training-play-header .ct-training-chrome-btn,
+.ed-stat-pill,
+.duo-stat-pill,
+.duo-lang-pill,
+.nayzak-pill-btn,
+.nayzak-lang-btn,
+.nayzak-icon-btn {
+  background: linear-gradient(180deg, #FFFDF8 0%, #EFE3CE 100%) !important;
+  border: 2px solid #D2BE9E !important;
+  color: #2B2118 !important;
+  box-shadow:
+    0 4px 0 #B59F7E,
+    inset 0 2px 2px rgba(255, 255, 255, 0.85) !important;
+}
+
+.bb-icon-pill svg,
+.pz-studio-game .gc-back svg,
+html body .duo-game-modal-host .ct-training-chrome-btn,
+html body .duo-game-modal-host .ct-training-chrome-btn *,
+html body .duo-game-modal-host .ct-training-chrome-btn svg,
+html[data-home-theme] .pz-studio-game .ct-training-chrome-btn,
+html[data-home-theme] .pz-studio-game .ct-training-chrome-btn *,
+html[data-home-theme] .pz-studio-game .ct-training-chrome-btn svg,
+.duo-stat-pill span,
+.duo-lang-pill span {
+  color: #2B2118 !important;
+  stroke: #2B2118 !important;
+}
+
+#screen-profile .lum-catalog-header {
+  background: transparent !important;
+  border: 0 !important;
+  box-shadow: none !important;
+}
+
+/* ── 14.3 Recessed Warm Sand Boards & Ivory 3D Cards ──────────────────────── */
+.bb-domains-board,
+.bb-adventure-board,
+html[data-home-theme] .pz-studio-game .bb-board,
+html[data-home-theme] .pz-studio-game .ct-puzzle-grid,
+html[data-home-theme] .pz-studio-game .ct-puzzle-grid--sudoku,
+html[data-home-theme] .pz-studio-game .ct-slide-board,
+html[data-home-theme] .pz-studio-game .ct-bridges-svg,
+html[data-home-theme] .pz-studio-game .ct-crowns-grid,
+html[data-home-theme] .pz-studio-game .ct-flow-board,
+html[data-home-theme] .pz-studio-game .ct-tangram-board,
+html body .duo-game-modal-host .cancellation-task-game .cb2d-grid {
+  background: #D8C7AC !important;
+  border: 4px solid #BFA886 !important;
+  box-shadow:
+    0 10px 0 #A38B6A,
+    0 20px 36px rgba(74, 54, 30, 0.18),
+    inset 0 5px 12px rgba(92, 70, 42, 0.22) !important;
+}
+
+.bb-app-tile,
+.bb-void-feature-btn,
+.bb-settings-card,
+.lum-hero-card,
+.lum-module-card,
+.lum-domain-card,
+.lum-domain-detail-card,
+.lum-radar-card,
+.duo-identity-card,
+.duo-stat-card,
+.duo-section-card,
+html body .duo-game-modal-host .ct-mph.duo-mode-hub .ct-mph-planet.duo-mode-card,
+html body .duo-game-modal-host .ct-fq-bar,
+html body .duo-game-modal-host .ct-mot-instruction,
+html body .duo-game-modal-host .ct-play-results-card,
+html body .duo-game-modal-host .ct-training-modal,
+html body .duo-game-modal-host .ct-sm-card,
+html body .duo-game-modal-host .ct-ss-card,
+html body .duo-game-modal-host .ct-kt-panel,
+html body .duo-game-modal-host .ct-fq-card,
+html body .duo-game-modal-host .ct-lv-select-card,
+html body .duo-game-modal-host .ct-fq-diffcard,
+html body .duo-game-modal-host .ct-pp-card,
+html body .duo-game-modal-host .ct-coach-bubble,
+html body .duo-game-modal-host .ct-coach-card,
+html body .duo-game-modal-host .ct-fq-sci-link--chip,
+.pz-studio-game .ct-puzzle-win,
+.pz-studio-game .mm-tut-card,
+.pz-studio-game .ct-training-modal,
+.pz-studio-game .gc-card,
+.pz-studio-game .tw-bubble,
+.pz-studio-game .tw-set,
+html[data-home-theme] .pz-studio-game .ct-puzzle-screen--hub .ct-puzzle-grid-pick,
+html[data-home-theme='dark'] body .duo-game-modal-host .ct-mph.duo-mode-hub .ct-mph-planet.duo-mode-card,
+html[data-home-theme='dark'] body .duo-game-modal-host .ct-play-results-card,
+html[data-home-theme='dark'] body .duo-game-modal-host .ct-coach-bubble {
+  background: linear-gradient(180deg, #FFFDF8 0%, #F4EBD9 100%) !important;
+  border: 2px solid #D4C1A3 !important;
+  color: #2B2118 !important;
+  box-shadow:
+    0 7px 0 #BFA988,
+    0 14px 28px rgba(74, 54, 30, 0.14),
+    inset 0 2px 2px rgba(255, 255, 255, 0.85) !important;
+}
+
+/* Inner Wells / Chips / Setting Rows */
+.bb-setting-row,
+html body .duo-game-modal-host .ct-fq-bar-chip,
+html body .duo-game-modal-host .ct-fq-gs,
+html body .duo-game-modal-host .cancellation-task-game .ct-fq-gs,
+html body .duo-game-modal-host .ct-play-results-stat,
+html body .duo-game-modal-host .cx-atlas .ct-sm-legend-pair,
+html body .duo-game-modal-host .ct-sm-legend-pair,
+html body .duo-game-modal-host .ct-sm-key-pair,
+html body .duo-game-modal-host .ct-sm-legend-item,
+html body .duo-game-modal-host .ct-sm-legend > div,
+html body .duo-game-modal-host .cpp-page .cpp-node-meta,
+html body .duo-game-modal-host .cpp-page .cpp-node-cap,
+html body .duo-game-modal-host .cpp-page .cpp-node-info,
+html body .duo-game-modal-host .cpp-page .cpp-pill,
+html body .duo-game-modal-host .cpp-page .cpp-chip,
+html body .duo-game-modal-host .cpp-page .cpp-node-detail,
+html[data-home-theme] .pz-studio-game .ct-puzzle-hint,
+html[data-home-theme] .pz-studio-game .mm-tut-practice-bar-inner,
+.pz-studio-game .gc-chip,
+.pz-studio-game .gc-pill,
+.pz-studio-game .gc-input,
+.pz-studio-game .gc-player-input,
+.pz-studio-game input[type='text'] {
+  background: #EFE4D0 !important;
+  border: 1.5px solid #CEBA9B !important;
+  color: #2B2118 !important;
+  box-shadow: inset 0 2px 4px rgba(92, 70, 42, 0.12) !important;
+}
+
+/* ── 14.4 Crisp Dark Espresso Text on Beige/Ivory Surfaces ────────────────── */
+.bb-app-tile-label,
+.bb-void-feature-title,
+.bb-settings-head h2,
+#screen-profile .duo-row-label,
+#screen-profile .duo-row-label span,
+#screen-profile .duo-card-title,
+#screen-profile .duo-section-title,
+#screen-profile .duo-identity-name,
+#screen-profile .duo-xp-label,
+#screen-profile .duo-stat-card-val,
+#screen-profile .lum-screen-title,
+html body .duo-game-modal-host .ct-fq-gv,
+html body .duo-game-modal-host .ct-play-results-title,
+html body .duo-game-modal-host .ct-play-results-stat-v,
+html body .duo-game-modal-host .ct-play-results-card .ct-fq-sbig,
+html body .duo-game-modal-host .ct-play-results-notes p,
+html body .duo-game-modal-host .ct-training-modal-title,
+html body .duo-game-modal-host .ct-mph.duo-mode-hub .ct-mph-planet-name,
+html body .duo-game-modal-host .ct-training-menubar-title,
+html body .duo-game-modal-host .ct-training-play-title,
+html body .duo-game-modal-host .ct-mph-title,
+html body .duo-game-modal-host .ct-fq-title,
+html body .duo-game-modal-host .ct-lv-hero-title,
+html body .duo-game-modal-host .cpp-title,
+html body .duo-game-modal-host .cpp-region-title,
+html body .duo-game-modal-host .cpp-band-title,
+html body .duo-game-modal-host .cpp-band-name,
+html body .duo-game-modal-host .ct-fq-sci-link--chip,
+html body .duo-game-modal-host .ct-fq-sci-link--chip *,
+html body .duo-game-modal-host .cx-atlas .ct-mot-instruction .ct-training-status-text,
+html body .duo-game-modal-host .cx-atlas .ct-sm-legend-digit,
+html body .duo-game-modal-host .ct-sm-legend-label,
+html body .duo-game-modal-host .ct-sm-hud,
+html body .duo-game-modal-host .ct-sm-hud *,
+html body .duo-game-modal-host .cx-rule-name,
+html body .duo-game-modal-host .cx-review-name,
+html body .duo-game-modal-host .ct-mot-countdown-num,
+html body .duo-game-modal-host .c3d-countdown-val,
+html body .duo-game-modal-host .ct-sg-title,
+html body .duo-game-modal-host .ct-ts-over-title,
+html body .duo-game-modal-host .ct-ss-over-title,
+html body .duo-game-modal-host .ct-rh-win-title,
+html[data-home-theme] .pz-studio-game .ct-training-menubar-title,
+html[data-home-theme] .pz-studio-game .ct-puzzle-screen--hub h1,
+html[data-home-theme] .pz-studio-game .ct-puzzle-screen--hub h2,
+html[data-home-theme] .pz-studio-game .ct-puzzle-hub-title,
+html[data-home-theme] .pz-studio-game .ct-training-play-title,
+html[data-home-theme] .pz-studio-game .ct-puzzle-win-title,
+html[data-home-theme] .pz-studio-game .mm-tut-step-title,
+html[data-home-theme] .pz-studio-game .mm-tut-ready-heading,
+.pz-studio-game .gc-title,
+.pz-studio-game .gc-handoff-name,
+.pz-studio-game .gc-word,
+.pz-studio-game .gc-question,
+.pz-studio-game .gc-card,
+.pz-studio-game .gc-card *,
+.pz-studio-game .tw-bubble,
+.pz-studio-game .tw-set,
+.pz-studio-game .tw-set-name,
+.pz-studio-game .tw-title {
+  color: #2B2118 !important;
+  text-shadow: none !important;
+}
+
+/* Muted Mocha Secondary Labels on Beige/Ivory */
+#screen-profile .duo-stat-card-lbl,
+#screen-profile .duo-card-sub,
+#screen-profile .lum-date-label,
+html body .duo-game-modal-host .ct-fq-gl,
+html body .duo-game-modal-host .ct-play-results-stat-l,
+html body .duo-game-modal-host .ct-fq-ies-lbl,
+html body .duo-game-modal-host .ct-training-modal-text,
+html body .duo-game-modal-host .ct-mph.duo-mode-hub .ct-mph-planet-hint,
+html body .duo-game-modal-host .cpp-sub,
+html body .duo-game-modal-host .cpp-page .cpp-path .cpp-sub,
+html body .duo-game-modal-host .ct-training-play-sub,
+.pz-studio-game .ct-puzzle-hub-sub,
+.pz-studio-game .ct-puzzle-stats,
+html[data-home-theme] .pz-studio-game .ct-puzzle-screen--hub .ct-puzzle-grid-pick-hint,
+html[data-home-theme] .pz-studio-game .ct-puzzle-win-meta,
+html[data-home-theme] .pz-studio-game .mm-tut-body,
+html[data-home-theme] .pz-studio-game .mm-tut-note,
+html[data-home-theme] .pz-studio-game .mm-tut-check,
+html[data-home-theme] .pz-studio-game .mm-tut-ready-sub,
+html[data-home-theme] .pz-studio-game .ct-nonogram-clue,
+html[data-home-theme] .pz-studio-game .ct-kenken-legend,
+html[data-home-theme] .pz-studio-game .ct-kenken-legend *,
+.pz-studio-game .gc-label,
+.pz-studio-game .gc-handoff-kicker,
+.pz-studio-game .gc-sub,
+.pz-studio-game .tw-set-sub,
+.pz-studio-game .tw-sub,
+.pz-studio-game .tw-hint,
+.pz-studio-game .gc-root p {
+  color: #6B5844 !important;
+  text-shadow: none !important;
+}
+
+.pz-studio-game .tw-bubble b {
+  color: #C86A00 !important;
+}
+
+/* Speed Match SVG symbols inside warm beige legend wells -> rich dark espresso */
+html body .duo-game-modal-host .ct-sm-legend-pair svg {
+  color: #2B2118 !important;
+}
+
+/* ── 14.5 Puzzle Board Empty Cells, Sudoku Dividers & Ghost Buttons on Beige ── */
+html[data-home-theme] .pz-studio-game .bb-cell:not(.is-filled) {
+  background: #E8DBC6 !important;
+  border: 1px solid rgba(120, 96, 66, 0.22) !important;
+  box-shadow: inset 0 2px 4px rgba(92, 70, 42, 0.16) !important;
+}
+
+html[data-home-theme] .pz-studio-game .ct-puzzle-cell:not(.ct-puzzle-cell--filled):not(.ct-puzzle-cell--shaded):not(.ct-puzzle-cell--kakuro-block):not(.ct-puzzle-cell--kakuro-given):not(.ct-puzzle-cell--fixed):not(.ct-puzzle-cell--given):not(.ct-puzzle-cell--selected):not(.ct-puzzle-cell--t0):not(.ct-puzzle-cell--t1),
+html[data-home-theme] .pz-studio-game .ct-puzzle-numkey:not(.ct-nonogram-tool--active):not(.ct-puzzle-numkey--clear),
+html[data-home-theme] .pz-studio-game .ct-slide-tile {
+  background: linear-gradient(180deg, #FFFDF8 0%, #F2E7D3 100%) !important;
+  border-color: #CEBA9B;
+  color: #2B2118 !important;
+  box-shadow: 0 3px 0 #BFA988, inset 0 2px 2px rgba(255, 255, 255, 0.85);
+}
+
+html[data-home-theme] .pz-studio-game .ct-puzzle-cell--fixed,
+html[data-home-theme] .pz-studio-game .ct-puzzle-cell--given {
+  background: linear-gradient(180deg, #EFE2CA 0%, #E3D1B3 100%) !important;
+  color: #2B2118 !important;
+}
+
+html[data-home-theme] .pz-studio-game .ct-puzzle-grid--sudoku .ct-puzzle-cell--box-r {
+  border-right: 3px solid #8A6B43 !important;
+}
+
+html[data-home-theme] .pz-studio-game .ct-puzzle-grid--sudoku .ct-puzzle-cell--box-b {
+  border-bottom: 3px solid #8A6B43 !important;
+}
+
+html[data-home-theme] .pz-studio-game .ct-puzzle-cage-label {
+  color: #8A5200 !important;
+}
+
+html[data-home-theme] .pz-studio-game .ct-puzzle-cell--kakuro-block {
+  background: #4A3A2A !important;
+  color: #FFD43B !important;
+}
+
+html[data-home-theme] .pz-studio-game .ct-puzzle-cell--kakuro-given {
+  background: #E3D1B3 !important;
+  color: #2B2118 !important;
+}
+
+html[data-home-theme] .pz-studio-game .ct-puzzle-cell--shaded {
+  background: #3D2E20 !important;
+  border-color: #241A11 !important;
+}
+
+html[data-home-theme] .pz-studio-game .ct-puzzle-screen--hub .ct-puzzle-grid-pick-lb {
+  background: #EFE4D0 !important;
+  color: #9E5900 !important;
+  border-color: #D4C1A3 !important;
+}
+
+/* Ghost / Secondary Buttons on Beige */
+html body .duo-game-modal-host .ct-training-btn--ghost,
+html body .duo-game-modal-host .ct-fq-btn-ghost,
+.pz-studio-game .ct-training-btn--ghost,
+.pz-studio-game .ct-puzzle-tool-btn {
+  background: linear-gradient(180deg, #FFFDF8 0%, #EFE3CE 100%) !important;
+  border: 2px solid #CEBA9B !important;
+  color: #2B2118 !important;
+  box-shadow: 0 4px 0 #B59F7E !important;
+}
+
+/* PlanetPath Unlocked Nodes on Beige */
+html body .duo-game-modal-host .cpp-page .cpp-path .cpp-node[data-section] .cpp-orb,
+html[data-home-theme] body .duo-game-modal-host .cpp-page .cpp-path .cpp-node[data-section] .cpp-orb {
+  background: linear-gradient(180deg, #FFFDF8 0%, #EFE3CE 100%) !important;
+  border: 2.5px solid #CEBA9B !important;
+  box-shadow: 0 6px 0 #B59F7E !important;
+}
+
+html body .duo-game-modal-host .cpp-page .cpp-path .cpp-node[data-section] .cpp-num,
+html[data-home-theme] body .duo-game-modal-host .cpp-page .cpp-path .cpp-node[data-section] .cpp-num {
+  color: #2B2118 !important;
+}
+
+/* ── 14.6 Void Runner Warm Beige Arcade Screens ───────────────────────────── */
+.vr-root .vr-screen,
+.vr-root .vr-sub-screen {
+  background: radial-gradient(circle at 50% 20%, rgba(255, 252, 245, 0.94) 0%, rgba(235, 223, 202, 0.96) 100%) !important;
+  color: #2B2118 !important;
+}
+
+.vr-root .vr-menu-eyebrow,
+.vr-root .vr-tagline,
+.vr-root .vr-go-sub,
+.vr-root .vr-setting-label,
+.vr-root .vr-how-text,
+.vr-root .vr-hud-label,
+.vr-root .vr-sl {
+  color: #6B5844 !important;
+}
+
+.vr-root .vr-menu-meta span,
+.vr-root .vr-best-badge,
+.vr-root .vr-hud-block,
+.vr-root .vr-liveshud,
+.vr-root .vr-stat-card,
+.vr-root .vr-neon-btn-secondary {
+  background: linear-gradient(180deg, #FFFDF8 0%, #F2E7D3 100%) !important;
+  border: 2px solid #D2BE9E !important;
+  color: #2B2118 !important;
+  box-shadow: 0 5px 0 #B59F7E !important;
+}
+
+.vr-root .vr-hud-val,
+.vr-root .vr-sv {
+  color: #2B2118 !important;
+}
+
+/* Keep white text inside colorful candy buttons & active pills */
+.bb-giant-btn,
+.bb-giant-btn *,
+.bb-domain-cube,
+.bb-domain-cube *,
+.bb-game-choice-btn,
+.bb-game-choice-btn *,
+.pz-studio-game .gc-btn,
+.pz-studio-game .gc-btn *,
+.pz-studio-game .gc-chip.is-on,
+.pz-studio-game .gc-pill.is-on,
+.pz-studio-game .tw-set.is-on,
+.pz-studio-game .tw-set.is-on *,
+html[data-home-theme] .pz-studio-game .ct-puzzle-numkey--clear,
+html[data-home-theme] .pz-studio-game .ct-puzzle-numkey--clear * {
+  color: #FFFFFF !important;
+}
+
+
+/* ============================================================================
+ * 15. STUDIO 3D DIE-CUT STICKERS & ILLUSTRATED DOMAIN MEDALLIONS
+ * ============================================================================ */
+
+@keyframes bbStickerFloat {
+  0%, 100% { transform: translateY(0) rotate(-3deg); }
+  50% { transform: translateY(-7px) rotate(3deg); }
+}
+
+.bb-hero-mascot-sticker {
+  width: clamp(84px, 22vw, 108px);
+  height: clamp(84px, 22vw, 108px);
+  object-fit: contain;
+  margin-bottom: 4px;
+  filter: drop-shadow(0 12px 18px rgba(74, 54, 30, 0.24));
+  animation: bbStickerFloat 3.4s ease-in-out infinite;
+  pointer-events: none;
+}
+
+.bb-btn-sticker {
+  width: 44px;
+  height: 44px;
+  object-fit: contain;
+  flex-shrink: 0;
+  filter: drop-shadow(0 4px 6px rgba(40, 22, 6, 0.28));
+}
+
+.bb-btn-sticker--sm {
+  width: 38px;
+  height: 38px;
+}
+
+.bb-modal-sticker {
+  width: 42px;
+  height: 42px;
+  object-fit: contain;
+  filter: drop-shadow(0 4px 8px rgba(74, 54, 30, 0.22));
+}
+
+.bb-settings-title-wrap {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.bb-domain-art-medallion {
+  width: 68px;
+  height: 68px;
+  border-radius: 20px;
+  padding: 4px;
+  background: #FFFDF8;
+  border: 3px solid #FFFFFF;
+  box-shadow:
+    0 6px 12px rgba(40, 26, 10, 0.26),
+    inset 0 2px 3px rgba(255, 255, 255, 0.9);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  overflow: hidden;
+  transition: transform 160ms cubic-bezier(0.34, 1.56, 0.64, 1);
+}
+
+.bb-domain-cube:hover .bb-domain-art-medallion {
+  transform: scale(1.08) rotate(-3deg);
+}
+
+.bb-domain-art-medallion img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  border-radius: 14px;
+}
+
+.bb-sticker-mini-medallion {
+  width: 34px;
+  height: 34px;
+  border-radius: 11px;
+  object-fit: cover;
+  border: 2.5px solid #FFFFFF;
+  box-shadow: 0 3px 8px rgba(40, 26, 10, 0.22);
+}
+
+.bb-void-sticker-img {
+  width: 74px;
+  height: 74px;
+  object-fit: contain;
+  flex-shrink: 0;
+  filter: drop-shadow(0 8px 14px rgba(74, 54, 30, 0.24));
+  transition: transform 180ms cubic-bezier(0.34, 1.56, 0.64, 1);
+}
+
+.bb-void-feature-btn:hover .bb-void-sticker-img {
+  transform: translateY(-4px) rotate(6deg) scale(1.06);
+}
+
+.bb-results-sticker {
+  width: 82px;
+  height: 82px;
+  object-fit: contain;
+  margin: -10px auto 6px;
+  display: block;
+  filter: drop-shadow(0 8px 16px rgba(74, 54, 30, 0.24));
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .bb-hero-mascot-sticker {
+    animation: none !important;
+  }
+}
+
+
+/* ============================================================================
+ * 16. PRO GAMING DOMAIN STICKERS, 18 GAME BADGES & COMPACT IMAGE-BACKED MODES
+ * ============================================================================ */
+
+/* True Floating Transparent Die-Cut Gaming Stickers on the 6 Domain Cubes */
+.bb-domain-sticker-wrap {
+  width: 78px;
+  height: 78px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.bb-domain-sticker-img {
+  width: 78px;
+  height: 78px;
+  object-fit: contain;
+  filter: drop-shadow(0 8px 12px rgba(26, 16, 6, 0.34));
+  transition: transform 160ms cubic-bezier(0.34, 1.56, 0.64, 1);
+}
+
+.bb-domain-cube:hover .bb-domain-sticker-img {
+  transform: scale(1.1) rotate(-4deg);
+}
+
+/* Pro Gaming Sticker Medallion on Each of the 18 Training Game Module Cards */
+.bb-game-sticker-badge {
+  width: 62px;
+  height: 62px;
+  flex-shrink: 0;
+  border-radius: 18px;
+  padding: 3px;
+  background: #FFFFFF;
+  border: 2.5px solid #FFFFFF;
+  box-shadow:
+    0 5px 10px rgba(26, 16, 6, 0.3),
+    inset 0 1px 2px rgba(255, 255, 255, 0.9);
+  overflow: hidden;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  transition: transform 150ms cubic-bezier(0.34, 1.56, 0.64, 1);
+}
+
+.bb-game-choice-btn:hover .bb-game-sticker-badge {
+  transform: scale(1.08) rotate(-3deg);
+}
+
+.bb-game-sticker-badge img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  border-radius: 13px;
+}
+
+/* Compact, Aligned, Image-Backed 3-Mode Cards inside Every Training Game */
+html body .duo-game-modal-host .bb-mode-hub-compact {
+  width: min(94vw, 430px) !important;
+  max-width: 430px !important;
+  margin: 8px auto !important;
+  padding: 0 4px !important;
+}
+
+html body .duo-game-modal-host .bb-mode-hub-compact .bb-mode-constellation {
+  display: flex !important;
+  flex-direction: column !important;
+  gap: 12px !important;
+  width: 100% !important;
+}
+
+html body .duo-game-modal-host .bb-mode-hub-compact .ct-mph-slot {
+  width: 100% !important;
+  position: static !important;
+  transform: none !important;
+}
+
+html body .duo-game-modal-host .ct-mph.duo-mode-hub .ct-mph-planet.bb-mode-card-scene {
+  position: relative !important;
+  overflow: hidden !important;
+  width: 100% !important;
+  min-height: 82px !important;
+  height: 84px !important;
+  padding: 10px 14px !important;
+  border-radius: 22px !important;
+  display: flex !important;
+  flex-direction: row !important;
+  align-items: center !important;
+  justify-content: space-between !important;
+  gap: 12px !important;
+  border: 2.5px solid #FFFFFF !important;
+  background: #2B2118 !important;
+  box-shadow:
+    0 6px 0 #BFA988,
+    0 12px 24px rgba(74, 54, 30, 0.22) !important;
+  transition: transform 130ms cubic-bezier(0.34, 1.56, 0.64, 1) !important;
+}
+
+html body .duo-game-modal-host .ct-mph.duo-mode-hub .ct-mph-planet.bb-mode-card-scene:hover {
+  transform: translateY(-2px) scale(1.01) !important;
+}
+
+html body .duo-game-modal-host .ct-mph.duo-mode-hub .ct-mph-planet.bb-mode-card-scene:active {
+  transform: translateY(3px) scale(0.98) !important;
+}
+
+.bb-mode-card-bg {
+  position: absolute !important;
+  inset: 0 !important;
+  width: 100% !important;
+  height: 100% !important;
+  object-fit: cover !important;
+  object-position: center !important;
+  z-index: 0 !important;
+  pointer-events: none !important;
+}
+
+.bb-mode-card-scrim {
+  position: absolute !important;
+  inset: 0 !important;
+  z-index: 1 !important;
+  pointer-events: none !important;
+  background: linear-gradient(
+    90deg,
+    rgba(24, 17, 12, 0.84) 0%,
+    rgba(24, 17, 12, 0.62) 55%,
+    rgba(24, 17, 12, 0.34) 100%
+  ) !important;
+}
+
+[dir='rtl'] .bb-mode-card-scrim {
+  background: linear-gradient(
+    270deg,
+    rgba(24, 17, 12, 0.84) 0%,
+    rgba(24, 17, 12, 0.62) 55%,
+    rgba(24, 17, 12, 0.34) 100%
+  ) !important;
+}
+
+.bb-mode-card-sticker {
+  position: relative !important;
+  z-index: 2 !important;
+  width: 54px !important;
+  height: 54px !important;
+  flex-shrink: 0 !important;
+  object-fit: contain !important;
+  filter: drop-shadow(0 4px 8px rgba(0, 0, 0, 0.45)) !important;
+}
+
+.bb-mode-card-copy {
+  position: relative !important;
+  z-index: 2 !important;
+  flex: 1 !important;
+  min-width: 0 !important;
+  display: flex !important;
+  flex-direction: column !important;
+  align-items: flex-start !important;
+  text-align: start !important;
+  gap: 2px !important;
+}
+
+html body .duo-game-modal-host .ct-mph.duo-mode-hub .bb-mode-card-scene .ct-mph-planet-name {
+  color: #FFFFFF !important;
+  font-family: var(--bb-font-display) !important;
+  font-size: 1.08rem !important;
+  font-weight: 700 !important;
+  line-height: 1.2 !important;
+  text-shadow: 0 2px 6px rgba(0, 0, 0, 0.65) !important;
+}
+
+html body .duo-game-modal-host .ct-mph.duo-mode-hub .bb-mode-card-scene .ct-mph-planet-hint {
+  color: #F4E7CE !important;
+  font-size: 0.78rem !important;
+  font-weight: 600 !important;
+  line-height: 1.2 !important;
+  white-space: nowrap !important;
+  overflow: hidden !important;
+  text-overflow: ellipsis !important;
+  max-width: 100% !important;
+  text-shadow: 0 1px 4px rgba(0, 0, 0, 0.65) !important;
+}
+
+html body .duo-game-modal-host .ct-mph.duo-mode-hub .bb-mode-card-scene .bb-mode-play-chip {
+  position: relative !important;
+  z-index: 2 !important;
+  flex-shrink: 0 !important;
+  padding: 7px 14px !important;
+  border-radius: 999px !important;
+  display: inline-flex !important;
+  align-items: center !important;
+  gap: 5px !important;
+  background: linear-gradient(180deg, #56F88A 0%, #1CC451 100%) !important;
+  border: 2px solid #AEFFC6 !important;
+  color: #FFFFFF !important;
+  font-family: var(--bb-font-display) !important;
+  font-size: 0.85rem !important;
+  font-weight: 700 !important;
+  text-shadow: 0 1.5px 0 #0E6E2B !important;
+  box-shadow: 0 3px 0 #0F7A30 !important;
+}
+
+.bb-mode-card-scene .bb-mode-play-chip * {
+  color: #FFFFFF !important;
+}
+
+.bb-void-feature-btn .bb-game-choice-play {
+  background: linear-gradient(180deg, #56F88A 0%, #1CC451 100%) !important;
+  border: 2px solid #AEFFC6 !important;
+  color: #FFFFFF !important;
+  box-shadow: 0 3px 0 #0F7A30 !important;
+}
+
+
+/* ── 17. CLEAN COMPACT STICKER-ONLY MODE CARDS & SIMPLIFIED GAME STICKERS ─── */
+.bb-vec-sticker {
+  flex-shrink: 0;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  transition: transform 150ms cubic-bezier(0.34, 1.56, 0.64, 1);
+}
+
+.bb-game-choice-btn:hover .bb-vec-sticker {
+  transform: scale(1.1) rotate(-4deg);
+}
+
+html body .duo-game-modal-host .ct-mph.duo-mode-hub .ct-mph-planet.bb-mode-card-clean {
+  width: 100% !important;
+  min-height: 76px !important;
+  height: 78px !important;
+  padding: 10px 14px !important;
+  border-radius: 22px !important;
+  display: flex !important;
+  flex-direction: row !important;
+  align-items: center !important;
+  justify-content: space-between !important;
+  gap: 12px !important;
+  background: linear-gradient(180deg, #FFFDF8 0%, #F4EBD9 100%) !important;
+  border: 2px solid #D4C1A3 !important;
+  box-shadow:
+    0 6px 0 #BFA988,
+    0 12px 22px rgba(74, 54, 30, 0.14),
+    inset 0 2px 2px rgba(255, 255, 255, 0.85) !important;
+  transition: transform 130ms cubic-bezier(0.34, 1.56, 0.64, 1) !important;
+}
+
+html body .duo-game-modal-host .ct-mph.duo-mode-hub .ct-mph-planet.bb-mode-card-clean:hover {
+  transform: translateY(-2px) !important;
+}
+
+html body .duo-game-modal-host .ct-mph.duo-mode-hub .ct-mph-planet.bb-mode-card-clean:active {
+  transform: translateY(3px) scale(0.98) !important;
+}
+
+html body .duo-game-modal-host .ct-mph.duo-mode-hub .bb-mode-card-clean .bb-mode-card-sticker {
+  width: 52px !important;
+  height: 52px !important;
+  filter: drop-shadow(0 5px 8px rgba(74, 54, 30, 0.24)) !important;
+}
+
+html body .duo-game-modal-host .ct-mph.duo-mode-hub .bb-mode-card-clean .ct-mph-planet-name {
+  color: #2B2118 !important;
+  font-family: var(--bb-font-display) !important;
+  font-size: 1.08rem !important;
+  font-weight: 700 !important;
+  line-height: 1.2 !important;
+  text-shadow: none !important;
+}
+
+html body .duo-game-modal-host .ct-mph.duo-mode-hub .bb-mode-card-clean .ct-mph-planet-hint {
+  color: #6B5844 !important;
+  font-size: 0.78rem !important;
+  font-weight: 600 !important;
+  line-height: 1.2 !important;
+  white-space: nowrap !important;
+  overflow: hidden !important;
+  text-overflow: ellipsis !important;
+  max-width: 100% !important;
+  text-shadow: none !important;
+}
+
+html body .duo-game-modal-host .ct-mph.duo-mode-hub .bb-mode-card-clean .bb-mode-play-chip {
+  flex-shrink: 0 !important;
+  padding: 7px 14px !important;
+  border-radius: 999px !important;
+  display: inline-flex !important;
+  align-items: center !important;
+  gap: 5px !important;
+  background: linear-gradient(180deg, #56F88A 0%, #1CC451 100%) !important;
+  border: 2px solid #AEFFC6 !important;
+  color: #FFFFFF !important;
+  font-family: var(--bb-font-display) !important;
+  font-size: 0.85rem !important;
+  font-weight: 700 !important;
+  text-shadow: 0 1.5px 0 #0E6E2B !important;
+  box-shadow: 0 3px 0 #0F7A30 !important;
+}
+
+.bb-mode-card-clean .bb-mode-play-chip * {
+  color: #FFFFFF !important;
+}
+
+
+/* ── 18. STAR CHEST BAR, CHEST MODAL, VICTORY THEATER & ARCADE HUD ─────────── */
+.bb-chest-bar {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  width: 100%;
+}
+
+.bb-chest-bar-meta {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.bb-meta-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 5px 11px;
+  border-radius: 999px;
+  font-family: var(--bb-font-display);
+  font-size: 0.8rem;
+  font-weight: 700;
+  background: #FFFDF8;
+  border: 2px solid #D8C7AE;
+  color: #2B2118;
+  box-shadow: 0 3px 0 #C7B293;
+}
+
+.bb-meta-pill--stars svg {
+  color: #F59E0B;
+}
+
+.bb-meta-pill--streak {
+  background: linear-gradient(180deg, #FFF5E1 0%, #FFE2B0 100%);
+  border-color: #F59E0B;
+  color: #9A3412;
+  box-shadow: 0 3px 0 #D97706;
+}
+
+.bb-meta-pill--streak svg {
+  color: #EA580C;
+}
+
+.bb-chest-track-btn {
+  position: relative;
+  width: 100%;
+  display: grid;
+  grid-template-columns: 1fr auto;
+  grid-template-rows: auto auto;
+  align-items: center;
+  column-gap: 12px;
+  row-gap: 6px;
+  padding: 11px 14px;
+  border-radius: 20px;
+  background: linear-gradient(180deg, #FFFDF8 0%, #F4EBD9 100%);
+  border: 2px solid #D4C1A3;
+  box-shadow: 0 5px 0 #BFA988, 0 10px 18px rgba(74, 54, 30, 0.12);
+  color: #2B2118;
+  text-align: start;
+  cursor: default;
+  transition: transform 120ms ease, box-shadow 120ms ease;
+}
+
+.bb-chest-bar--compact .bb-chest-track-btn {
+  padding: 9px 12px;
+  border-radius: 16px;
+  box-shadow: 0 4px 0 #BFA988;
+}
+
+.bb-chest-track-btn.is-ready {
+  cursor: pointer;
+  background: linear-gradient(180deg, #FFF8DE 0%, #FFE89E 100%);
+  border-color: #F59E0B;
+  box-shadow:
+    0 5px 0 #D97706,
+    0 0 0 3px rgba(245, 158, 11, 0.22),
+    0 12px 22px rgba(217, 119, 6, 0.24);
+}
+
+.bb-chest-track-btn.is-ready:active {
+  transform: translateY(3px);
+  box-shadow: 0 2px 0 #D97706;
+}
+
+.bb-chest-track-head {
+  grid-column: 1;
+  grid-row: 1;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.bb-chest-track-lbl {
+  font-family: var(--bb-font-display);
+  font-size: 0.85rem;
+  font-weight: 700;
+  color: #2B2118;
+}
+
+.bb-chest-track-num {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  font-size: 0.8rem;
+  font-weight: 800;
+  font-variant-numeric: tabular-nums;
+  color: #8C5506;
+}
+
+.bb-chest-track-num svg {
+  color: #F59E0B;
+}
+
+.bb-chest-track-rail {
+  grid-column: 1;
+  grid-row: 2;
+  height: 11px;
+  border-radius: 999px;
+  background: #E2D4BC;
+  box-shadow: inset 0 2px 3px rgba(43, 33, 24, 0.16);
+  overflow: hidden;
+}
+
+.bb-chest-track-fill {
+  display: block;
+  height: 100%;
+  border-radius: 999px;
+  background: linear-gradient(90deg, #F59E0B 0%, #FBBF24 65%, #FDE047 100%);
+  box-shadow: inset 0 2px 2px rgba(255, 255, 255, 0.6);
+  transition: width 380ms cubic-bezier(0.34, 1.56, 0.64, 1);
+}
+
+.bb-chest-trophy-wrap {
+  grid-column: 2;
+  grid-row: 1 / span 2;
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 44px;
+  height: 44px;
+}
+
+.bb-chest-trophy-img {
+  width: 42px;
+  height: 42px;
+  object-fit: contain;
+  filter: drop-shadow(0 4px 6px rgba(74, 54, 30, 0.25));
+}
+
+.bb-chest-trophy-wrap.is-ready .bb-chest-trophy-img {
+  animation: bb-chest-wobble 1.2s ease-in-out infinite;
+}
+
+.bb-chest-open-badge {
+  position: absolute;
+  bottom: -6px;
+  inset-inline-end: -4px;
+  padding: 2px 6px;
+  border-radius: 999px;
+  background: #16A34A;
+  color: #FFFFFF;
+  font-size: 0.58rem;
+  font-weight: 900;
+  letter-spacing: 0.05em;
+  border: 1.5px solid #FFFFFF;
+  box-shadow: 0 2px 4px rgba(0, 0, 0, 0.2);
+}
+
+@keyframes bb-chest-wobble {
+  0%, 100% { transform: rotate(0deg) scale(1); }
+  20% { transform: rotate(-7deg) scale(1.06); }
+  40% { transform: rotate(7deg) scale(1.06); }
+  60% { transform: rotate(-4deg) scale(1.03); }
+  80% { transform: rotate(0deg) scale(1); }
+}
+
+/* Chest Opening Modal */
+.bb-chest-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 999;
+  display: grid;
+  place-items: center;
+  padding: 18px;
+  background: rgba(34, 24, 14, 0.62);
+  backdrop-filter: blur(6px);
+  -webkit-backdrop-filter: blur(6px);
+}
+
+.bb-chest-modal {
+  position: relative;
+  width: min(100%, 360px);
+  padding: 26px 22px 22px;
+  border-radius: 28px;
+  background: linear-gradient(180deg, #FFFDF8 0%, #F4E9D6 100%);
+  border: 3px solid #D4B98E;
+  box-shadow: 0 8px 0 #B5996D, 0 24px 48px rgba(34, 24, 14, 0.36);
+  text-align: center;
+  color: #2B2118;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 10px;
+}
+
+.bb-chest-close {
+  position: absolute;
+  top: 12px;
+  inset-inline-end: 12px;
+  width: 34px;
+  height: 34px;
+  border-radius: 50%;
+  border: 2px solid #D8C7AE;
+  background: #FFFDF8;
+  color: #2B2118;
+  display: grid;
+  place-items: center;
+  cursor: pointer;
+}
+
+.bb-chest-stage {
+  position: relative;
+  width: 132px;
+  height: 132px;
+  display: grid;
+  place-items: center;
+  margin-top: 4px;
+}
+
+.bb-chest-hero-btn {
+  border: none;
+  background: none;
+  padding: 0;
+  cursor: pointer;
+}
+
+.bb-chest-hero-img {
+  width: 112px;
+  height: 112px;
+  object-fit: contain;
+  filter: drop-shadow(0 10px 18px rgba(180, 120, 20, 0.35));
+}
+
+.bb-chest-stage--ready .bb-chest-hero-img {
+  animation: bb-chest-wobble 1.1s ease-in-out infinite;
+}
+
+.bb-chest-stage--opened .bb-chest-hero-img {
+  animation: bb-star-pop 420ms cubic-bezier(0.34, 1.56, 0.64, 1) both;
+}
+
+.bb-confetti-ring {
+  position: absolute;
+  inset: 50% auto auto 50%;
+  pointer-events: none;
+}
+
+.bb-confetti-piece {
+  position: absolute;
+  width: 9px;
+  height: 9px;
+  border-radius: 3px;
+  animation: bb-confetti-fly 780ms cubic-bezier(0.16, 1, 0.3, 1) var(--d, 0ms) forwards;
+}
+
+.bb-confetti-piece--c0 { background: #F59E0B; }
+.bb-confetti-piece--c1 { background: #22C55E; }
+.bb-confetti-piece--c2 { background: #3B82F6; }
+.bb-confetti-piece--c3 { background: #EC4899; }
+.bb-confetti-piece--c4 { background: #A855F7; }
+
+@keyframes bb-confetti-fly {
+  0% { opacity: 1; transform: translate(-50%, -50%) scale(0.4) rotate(0deg); }
+  100% { opacity: 0; transform: translate(var(--tx), var(--ty)) scale(1.1) rotate(var(--rot)); }
+}
+
+.bb-chest-kicker {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 4px 12px;
+  border-radius: 999px;
+  background: #FFF1C2;
+  color: #9A5B00;
+  font-size: 0.74rem;
+  font-weight: 800;
+  letter-spacing: 0.06em;
+}
+
+.bb-chest-kicker--won {
+  background: #DCFCE7;
+  color: #15803D;
+}
+
+.bb-chest-title {
+  margin: 0;
+  font-family: var(--bb-font-display);
+  font-size: 1.35rem;
+  font-weight: 700;
+  color: #2B2118;
+}
+
+.bb-chest-sub {
+  margin: 0;
+  font-size: 0.88rem;
+  font-weight: 600;
+  color: #6B5844;
+  line-height: 1.45;
+}
+
+.bb-chest-bonus {
+  font-family: var(--bb-font-display);
+  font-size: 2.6rem;
+  font-weight: 800;
+  line-height: 1;
+  color: #16A34A;
+  text-shadow: 0 2px 0 rgba(255, 255, 255, 0.8);
+}
+
+.bb-chest-bonus-lbl {
+  font-size: 0.76rem;
+  font-weight: 800;
+  letter-spacing: 0.08em;
+  color: #6B5844;
+}
+
+.bb-chest-rank-pill {
+  padding: 5px 14px;
+  border-radius: 999px;
+  background: #FFFDF8;
+  border: 2px solid #F59E0B;
+  color: #9A5B00;
+  font-weight: 800;
+  font-size: 0.85rem;
+}
+
+.bb-chest-cta {
+  width: 100%;
+  margin-top: 6px;
+  min-height: 50px;
+  padding: 12px 18px;
+  border-radius: 18px;
+  border: 2px solid #FDE047;
+  background: linear-gradient(180deg, #FBBF24 0%, #D97706 100%);
+  color: #FFFFFF;
+  font-family: var(--bb-font-display);
+  font-size: 1.05rem;
+  font-weight: 800;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  cursor: pointer;
+  box-shadow: 0 5px 0 #92400E;
+  text-shadow: 0 1.5px 0 #92400E;
+}
+
+.bb-chest-cta--done {
+  border-color: #AEFFC6;
+  background: linear-gradient(180deg, #4FE880 0%, #16A34A 100%);
+  box-shadow: 0 5px 0 #14532D;
+  text-shadow: 0 1.5px 0 #14532D;
+}
+
+/* Victory Theater: 3-Star Arch + Reward Chips + Hero CTA */
+.bb-win-stars-arch {
+  display: inline-flex;
+  align-items: flex-end;
+  justify-content: center;
+  gap: 10px;
+  margin-bottom: 6px;
+  min-height: 48px;
+}
+
+.bb-win-stars-arch--compact {
+  min-height: 38px;
+  gap: 8px;
+}
+
+.bb-win-star-slot {
+  display: inline-flex;
+  color: #DFD2BE;
+  transform: scale(0.9);
+  transition: color 200ms ease;
+}
+
+.bb-win-star-slot--s2 {
+  transform: translateY(-6px) scale(0.95);
+}
+
+.bb-win-star-slot.is-earned {
+  color: #F59E0B;
+  filter: drop-shadow(0 4px 8px rgba(245, 158, 11, 0.35));
+  animation: bb-star-pop 420ms cubic-bezier(0.34, 1.56, 0.64, 1) var(--star-delay, 0ms) both;
+}
+
+@keyframes bb-star-pop {
+  0% { opacity: 0.2; transform: scale(0.35) rotate(-18deg); }
+  70% { opacity: 1; transform: scale(1.2) rotate(5deg); }
+  100% { opacity: 1; transform: scale(1) rotate(0deg); }
+}
+
+.bb-reward-chips {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  margin: 6px 0 8px;
+}
+
+.bb-reward-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 5px 11px;
+  border-radius: 999px;
+  font-family: var(--bb-font-display);
+  font-size: 0.82rem;
+  font-weight: 800;
+  border: 2px solid transparent;
+}
+
+.bb-reward-chip--xp {
+  background: #DCFCE7;
+  border-color: #4ADE80;
+  color: #166534;
+}
+
+.bb-reward-chip--streak {
+  background: #FFEDD5;
+  border-color: #FB923C;
+  color: #9A3412;
+}
+
+.bb-reward-chip--star {
+  background: #FEF3C7;
+  border-color: #FBBF24;
+  color: #92400E;
+}
+
+.bb-near-miss-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 6px 12px;
+  border-radius: 999px;
+  background: #FFF1C2;
+  border: 1.5px solid #F59E0B;
+  color: #92400E;
+  font-size: 0.8rem;
+  font-weight: 700;
+  margin-bottom: 6px;
+}
+
+.bb-results-chest-wrap {
+  width: 100%;
+  margin-top: 10px;
+}
+
+.bb-rh-reward-wrap {
+  width: 100%;
+  margin-top: 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.ct-play-results-actions .bb-btn-hero,
+.bb-puzzle-win .bb-btn-hero {
+  width: 100%;
+  min-height: 48px !important;
+  font-size: 1rem !important;
+  border-radius: 16px !important;
+}
+
+/* Clean Warm-Beige 3D Arcade HUD Polish */
+html body .ct-fq-bar {
+  background: linear-gradient(180deg, #FFFDF8 0%, #F4EBD9 100%) !important;
+  border: 2px solid #D4C1A3 !important;
+  border-radius: 20px !important;
+  box-shadow: 0 4px 0 #BFA988, 0 8px 18px rgba(74, 54, 30, 0.1) !important;
+  padding: 8px 12px !important;
+}
+
+html body .ct-fq-gs {
+  background: #FFFDF8 !important;
+  border: 1.5px solid #DFD0B8 !important;
+  border-radius: 14px !important;
+  padding: 4px 10px !important;
+  min-width: 58px;
+}
+
+html body .ct-fq-gv {
+  color: #2B2118 !important;
+  font-variant-numeric: tabular-nums !important;
+  font-weight: 800 !important;
+}
+
+html body .ct-fq-gl {
+  color: #6B5844 !important;
+  font-weight: 700 !important;
+}
+
+html body .ct-fq-gs.bb-hud-streak {
+  background: linear-gradient(180deg, #FFF5E1 0%, #FFE2B0 100%) !important;
+  border-color: #F59E0B !important;
+}
+
+html body .ct-fq-gs.bb-hud-streak .bb-hud-streak-v {
+  color: #C2410C !important;
+}
+
+html body .ct-fq-cbw {
+  height: 10px !important;
+  border-radius: 999px !important;
+  background: #E2D4BC !important;
+  border: 1.5px solid #CBB89A !important;
+  overflow: hidden !important;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .bb-chest-trophy-wrap.is-ready .bb-chest-trophy-img,
+  .bb-chest-stage--ready .bb-chest-hero-img,
+  .bb-chest-stage--opened .bb-chest-hero-img,
+  .bb-win-star-slot.is-earned,
+  .bb-confetti-piece {
+    animation: none !important;
+  }
+}
+
+
+/* ── 19. HIGH-CONTRAST LEVEL TILES, PLAY CTA OVERRIDES & CHEST CONTRAST ────── */
+html body .duo-game-modal-host .cpp-page .cpp-node.bb-lv-tile,
+html[data-home-theme] body .duo-game-modal-host .cpp-page .cpp-node.bb-lv-tile {
+  background: linear-gradient(180deg, #FFFDF8 0%, #F4EBD9 100%) !important;
+  border: 2px solid #D4C1A3 !important;
+  box-shadow: 0 4px 0 #BFA988 !important;
+  color: #2B2118 !important;
+}
+
+html body .duo-game-modal-host .cpp-page .cpp-node.bb-lv-tile .bb-lv-num,
+html body .duo-game-modal-host .cpp-page .cpp-node.bb-lv-tile .cpp-num,
+html[data-home-theme] body .duo-game-modal-host .cpp-page .cpp-node.bb-lv-tile .bb-lv-num,
+html[data-home-theme] body .duo-game-modal-host .cpp-page .cpp-node.bb-lv-tile .cpp-num {
+  color: #2B2118 !important;
+  text-shadow: none !important;
+}
+
+html body .duo-game-modal-host .cpp-page .cpp-node.bb-lv-tile.cpp-node--done,
+html[data-home-theme] body .duo-game-modal-host .cpp-page .cpp-node.bb-lv-tile.cpp-node--done {
+  background: linear-gradient(180deg, #E7FBEB 0%, #C6F3D1 100%) !important;
+  border: 2px solid #22C55E !important;
+  box-shadow: 0 4px 0 #16A34A !important;
+  color: #14532D !important;
+}
+
+html body .duo-game-modal-host .cpp-page .cpp-node.bb-lv-tile.cpp-node--done .bb-lv-num,
+html body .duo-game-modal-host .cpp-page .cpp-node.bb-lv-tile.cpp-node--done .cpp-num,
+html[data-home-theme] body .duo-game-modal-host .cpp-page .cpp-node.bb-lv-tile.cpp-node--done .bb-lv-num,
+html[data-home-theme] body .duo-game-modal-host .cpp-page .cpp-node.bb-lv-tile.cpp-node--done .cpp-num {
+  color: #14532D !important;
+  text-shadow: none !important;
+}
+
+html body .duo-game-modal-host .cpp-page .cpp-node.bb-lv-tile.cpp-node--current,
+html[data-home-theme] body .duo-game-modal-host .cpp-page .cpp-node.bb-lv-tile.cpp-node--current {
+  background: linear-gradient(180deg, #FFF3B0 0%, #FDE047 100%) !important;
+  border: 2.5px solid #D97706 !important;
+  box-shadow: 0 4px 0 #B45309, 0 0 0 3px rgba(245, 158, 11, 0.25) !important;
+  color: #451A03 !important;
+}
+
+html body .duo-game-modal-host .cpp-page .cpp-node.bb-lv-tile.cpp-node--current .bb-lv-num,
+html body .duo-game-modal-host .cpp-page .cpp-node.bb-lv-tile.cpp-node--current .cpp-num,
+html[data-home-theme] body .duo-game-modal-host .cpp-page .cpp-node.bb-lv-tile.cpp-node--current .bb-lv-num,
+html[data-home-theme] body .duo-game-modal-host .cpp-page .cpp-node.bb-lv-tile.cpp-node--current .cpp-num {
+  color: #451A03 !important;
+  text-shadow: none !important;
+}
+
+html body .duo-game-modal-host .cpp-page .cpp-node.bb-lv-tile .cpp-kawkab.bb-lv-pip {
+  background: #B45309 !important;
+  color: #FFFFFF !important;
+}
+
+html body .duo-game-modal-host .cpp-page .cpp-sticky-play {
+  width: 100% !important;
+  min-height: 50px !important;
+  border-radius: 18px !important;
+  border: 2px solid #AEFFC6 !important;
+  background: linear-gradient(180deg, #56F88A 0%, #1CC451 100%) !important;
+  color: #FFFFFF !important;
+  text-shadow: 0 1.5px 0 #0E6E2B !important;
+  box-shadow: 0 5px 0 #0F7A30, 0 10px 20px rgba(15, 122, 48, 0.22) !important;
+}
+
+html body .duo-game-modal-host .cpp-page .cpp-sticky-play * {
+  color: #FFFFFF !important;
+}
+
+html body .duo-game-modal-host .ct-rh-win-card .bb-btn-hero,
+html body .duo-game-modal-host .ct-rh-win-card .ct-fq-btn-pri {
+  background: linear-gradient(180deg, #56F88A 0%, #1CC451 100%) !important;
+  border: 2px solid #AEFFC6 !important;
+  color: #FFFFFF !important;
+  text-shadow: 0 1.5px 0 #0E6E2B !important;
+  box-shadow: 0 4px 0 #0F7A30 !important;
+}
+
+html body .duo-game-modal-host .ct-rh-win-card .ct-fq-btn-ghost {
+  background: #FFFDF8 !important;
+  border: 2px solid #D4C1A3 !important;
+  color: #2B2118 !important;
+  box-shadow: 0 3px 0 #BFA988 !important;
+}
+
+.ct-puzzle-win.bb-puzzle-win .ct-training-btn--pri.bb-btn-hero {
+  background: linear-gradient(180deg, #56F88A 0%, #1CC451 100%) !important;
+  border: 2px solid #AEFFC6 !important;
+  color: #FFFFFF !important;
+  text-shadow: 0 1.5px 0 #0E6E2B !important;
+  box-shadow: 0 4px 0 #0F7A30 !important;
 }

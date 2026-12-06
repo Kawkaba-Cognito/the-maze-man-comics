@@ -1,17 +1,18 @@
 import React, { useState } from 'react';
-import { Cube, Lightning, Play, Sword, Target } from '@phosphor-icons/react';
+import { Play } from '@phosphor-icons/react';
+import { assetUrl } from '../../../lib/assetUrl';
 
 /*
- * Light Clay Studio Mode Hub — tactile polymer clay mode cards for
- * Levels, Survival & Pass & Play. Preserves `.ct-mph*` selectors for
- * full compatibility across all 18 cognitive training games.
+ * Compact Clean Gaming Mode Hub — smaller, cleanly aligned warm-ivory 3D cards
+ * with crisp die-cut 3D stickers (no busy AI background images) for Levels,
+ * Survival, and Pass & Play across all 18 training games.
  */
 
-const MODE_ICON_MAP = {
-  levels: Target,
-  free: Lightning,
-  chal: Sword,
-  proto3d: Cube,
+const MODE_STICKERS = {
+  levels: 'Assets/brand/stickers-2026/trophy.webp',
+  free: 'Assets/brand/stickers-2026/domain-speed.webp',
+  chal: 'Assets/brand/stickers-2026/mascot.webp',
+  proto3d: 'Assets/brand/stickers-2026/puzzle-cube.webp',
 };
 
 const SLOT_CLASS = {
@@ -24,12 +25,14 @@ const SLOT_CLASS = {
 function ModeCard({ item, isAr, playSfx, hovered, setHovered }) {
   const modeKey = item.k;
   const isHot = hovered === modeKey;
-  const ModeIcon = MODE_ICON_MAP[modeKey] || Target;
+  const sticker = MODE_STICKERS[modeKey] || MODE_STICKERS.levels;
 
   return (
     <button
       type="button"
-      className={`ct-mph-planet duo-mode-card clay-mode-card${isHot ? ' is-hot' : ''}`}
+      className={`ct-mph-planet duo-mode-card clay-mode-card bb-mode-card-clean bb-mode-card--${modeKey}${
+        isHot ? ' is-hot' : ''
+      }`}
       onClick={() => {
         playSfx?.('click');
         item.on?.();
@@ -40,15 +43,19 @@ function ModeCard({ item, isAr, playSfx, hovered, setHovered }) {
       onBlur={() => setHovered(null)}
       aria-label={item.hint ? `${item.lb} — ${item.hint}` : item.lb}
     >
-      <span className={`duo-mode-icon-wrap duo-mode--${modeKey} clay-mode-token`} aria-hidden="true">
-        <ModeIcon size={22} weight="fill" />
-      </span>
-      <span className="ct-mph-planet-copy">
+      <img
+        src={assetUrl(sticker)}
+        alt=""
+        draggable="false"
+        className="bb-mode-card-sticker"
+        aria-hidden="true"
+      />
+      <span className="ct-mph-planet-copy bb-mode-card-copy">
         <span className="ct-mph-planet-name">{item.lb}</span>
         {item.hint ? <span className="ct-mph-planet-hint">{item.hint}</span> : null}
       </span>
-      <span className="duo-play-btn duo-mode-play-pill" aria-hidden="true">
-        <Play size={14} weight="fill" />
+      <span className="duo-play-btn duo-mode-play-pill bb-mode-play-chip" aria-hidden="true">
+        <Play size={13} weight="fill" />
         <span>{isAr ? 'العب' : 'Play'}</span>
       </span>
     </button>
@@ -71,8 +78,8 @@ export default function ModePlanetHub({ items = [], isAr, playSfx }) {
   const cards = [...ordered, ...extras];
 
   return (
-    <div className="ct-mph duo-mode-hub clay-mode-hub" dir={isAr ? 'rtl' : 'ltr'}>
-      <div className="ct-mph-constellation" role="group" aria-label={isAr ? 'اختر الوضع' : 'Choose a mode'}>
+    <div className="ct-mph duo-mode-hub clay-mode-hub bb-mode-hub-compact" dir={isAr ? 'rtl' : 'ltr'}>
+      <div className="ct-mph-constellation bb-mode-constellation" role="group" aria-label={isAr ? 'اختر الوضع' : 'Choose a mode'}>
         {cards.map((item) => (
           <div key={item.k} className={`ct-mph-slot ${SLOT_CLASS[item.k] || ''}`.trim()}>
             <ModeCard

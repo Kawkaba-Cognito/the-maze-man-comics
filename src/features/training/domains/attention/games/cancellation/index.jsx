@@ -23,6 +23,7 @@ import {
   organisationBand,
 } from '../../../../shared/searchMetrics.js';
 import { useApp } from '../../../../../../context/AppContext';
+import { getSavedLevelStars, recordLevelReward } from '../../../../../../lib/rewardSystem';
 import { loadJson, saveJson } from '../../../../../../lib/storage';
 import {
   SH,
@@ -858,7 +859,7 @@ const UI = {
 };
 
 export default function CancellationTaskGame({ onBack, workoutMode = false, assessmentMode = false, onAssessmentExit, onAssessmentComplete, assessmentLabel, assessmentStep, assessmentDomainId = 'attention' }) {
-  const { playSfx, currentLang, awardLadderWin, awardFreeRun } = useApp();
+  const { playSfx, currentLang, awardLadderWin, awardFreeRun, awardPoints } = useApp();
   const isAr = currentLang === 'ar';
   const t = isAr ? UI.ar : UI.en;
 
@@ -1979,7 +1980,13 @@ export default function CancellationTaskGame({ onBack, workoutMode = false, asse
            level's, which belongs to the last wave and may never have been seen. */
         bankAbility(fqWaveDifficultyLogit(r.ladderLv ?? r.lv, r.waveIdx ?? 0), false);
         persistLevel(r, stats, f, e);
-        setLastResult({ type: 'level', stats, r, won, found: f, errors: e });
+        const reward = recordLevelReward({
+          gameKey: 'cancel-task',
+          tier: 'lad',
+          level: r.ladderLv ?? r.lv,
+          res: { won: false, correct: f, errors: e },
+        });
+        setLastResult({ type: 'level', stats, r, won, found: f, errors: e, reward });
         setPhase('res');
         return;
       }
@@ -2029,19 +2036,19 @@ export default function CancellationTaskGame({ onBack, workoutMode = false, asse
       levelStats.spatial = spatialBias(waves);
       trialLogRef.current?.finish({ won: true, waves: waves.length });
       trialLogRef.current = null;
-      awardLadderWin('cancel', r.ladderLv ?? r.lv, FQ_LADDER_LEVELS);
-      /*
-       * Stars, from what the level already measured and nothing new: you
-       * cleared it (1), you cleared it without a wrong tap (2), and you
-       * cleared it with a quarter of the clock still unspent (3). Computed on
-       * the AGGREGATE of every set, so a level is judged as the whole run it
-       * is — banking a clean first set and then flailing the third earns two,
-       * not three.
-       */
+      const basePts = awardLadderWin('cancel', r.ladderLv ?? r.lv, FQ_LADDER_LEVELS) ?? 0;
       const spare = aggTlim > 0 ? aggTl / aggTlim : 0;
       const earnedStars = 1 + (aggErrors === 0 ? 1 : 0) + (spare >= 0.25 ? 1 : 0);
       r.stars = earnedStars;
       persistLevel(r, levelStats, aggFound, aggErrors, earnedStars);
+      const reward = recordLevelReward({
+        gameKey: 'cancel-task',
+        tier: 'lad',
+        level: r.ladderLv ?? r.lv,
+        res: { won: true, stars: earnedStars, correct: aggFound, errors: aggErrors },
+        baseClaimedPoints: basePts,
+      });
+      if (reward.extraBonusPoints > 0) awardPoints?.(reward.extraBonusPoints);
       // `r.cells` still belongs to the LAST wave only — the results screen's
       // own target-count display would otherwise read one wave's worth of
       // targets under an aggregate found/errors line. `aggTc` is the one it
@@ -2103,11 +2110,11 @@ export default function CancellationTaskGame({ onBack, workoutMode = false, asse
         });
       }
       setLastResult({
-        type: 'level', stats: levelStats, r, won: true, found: aggFound, errors: aggErrors,
+        type: 'level', stats: levelStats, r, won: true, found: aggFound, errors: aggErrors, reward,
       });
       setPhase('res');
     },
-    [stopTimer, persistLevel, playSfx, beginFreeRoundAtStage, beginAssessmentTrial, beginAdaptiveTrial, onAssessmentComplete, awardFreeRun, awardLadderWin, profile, bankAbility, abilityProgress, ensureAbility],
+    [stopTimer, persistLevel, playSfx, beginFreeRoundAtStage, beginAssessmentTrial, beginAdaptiveTrial, onAssessmentComplete, awardFreeRun, awardLadderWin, awardPoints, profile, bankAbility, abilityProgress, ensureAbility],
   );
 
   useEffect(() => {
@@ -3028,7 +3035,7 @@ export default function CancellationTaskGame({ onBack, workoutMode = false, asse
             sub: FQ_MECHANIC_LABELS[s.mech]?.[isAr ? 'ar' : 'en'] || (isAr ? s.arSub : s.enSub),
             aria: isAr ? s.ar : s.en,
           }))}
-          stars={(lv) => (profile.stars || {})[lv] || 0}
+          stars={(lv) => Math.max(getSavedLevelStars('cancel-task', 'lad', lv), (profile.stars || {})[lv] || 0)}
           sections={FQ_SECTIONS}
           help={{
             open: t.mapHelpOpen,
@@ -3409,6 +3416,7 @@ export default function CancellationTaskGame({ onBack, workoutMode = false, asse
               isAr={isAr}
               title={lastResult.stats.won ? t.resultsLevelPass : t.timeRanOut}
               tone={lastResult.stats.won ? 'success' : 'retry'}
+              reward={lastResult.reward}
               headline={{ value: `${lastResult.found}/${targetCount}`, label: t.targetsFound }}
               /* ⚠ THE HEADLINE ALREADY CARRIES DETECTION, so an "Accuracy %"
                  tile beside it was either redundant (if honest) or a lie (as it

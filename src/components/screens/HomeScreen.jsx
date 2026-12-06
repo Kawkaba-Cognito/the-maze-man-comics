@@ -35,6 +35,7 @@ import {
   ListNumbers,
   Shuffle,
   MaskHappy,
+  FilmSlate,
   MicrophoneStage,
   ChartLineUp,
   Lightbulb,
@@ -43,6 +44,9 @@ import {
   ChatCircleText,
   ArrowsClockwise,
   UsersThree,
+  ImageSquare,
+  GitBranch,
+  Sigma,
 } from '@phosphor-icons/react';
 import { useApp } from '../../context/AppContext';
 import DomainGameStage from '../../features/training/shared/DomainGameStage';
@@ -51,6 +55,8 @@ import { getLazyPuzzle } from '../../features/puzzles/lazyGames';
 import { PUZZLE_CONFIGS } from '../../features/puzzles/registry';
 import { EXPERIMENTS } from '../training/trainingExperimentsData';
 import { lazyWithRetry } from '../../lib/lazyWithRetry';
+import { assetUrl } from '../../lib/assetUrl';
+import GameSticker from '../shared/GameSticker';
 
 const VoidRunnerLazy = lazyWithRetry(
   () => import('../../features/puzzles/games/void-runner'),
@@ -74,6 +80,7 @@ const DOMAINS_LIST = [
     ar: 'الانتباه',
     Icon: Crosshair,
     color: '#FF4A5B',
+    art: 'Assets/brand/stickers-2026/domain-attention.webp',
   },
   {
     id: 'speed',
@@ -81,6 +88,7 @@ const DOMAINS_LIST = [
     ar: 'السرعة',
     Icon: Lightning,
     color: '#FFB81C',
+    art: 'Assets/brand/stickers-2026/domain-speed.webp',
   },
   {
     id: 'memory',
@@ -88,6 +96,7 @@ const DOMAINS_LIST = [
     ar: 'الذاكرة',
     Icon: Brain,
     color: '#22C8FF',
+    art: 'Assets/brand/stickers-2026/domain-memory.webp',
   },
   {
     id: 'language',
@@ -95,6 +104,7 @@ const DOMAINS_LIST = [
     ar: 'اللغة',
     Icon: ChatCircleText,
     color: '#2CE66B',
+    art: 'Assets/brand/stickers-2026/domain-language.webp',
   },
   {
     id: 'reasoning',
@@ -102,6 +112,7 @@ const DOMAINS_LIST = [
     ar: 'الاستدلال',
     Icon: PuzzlePiece,
     color: '#A259FF',
+    art: 'Assets/brand/stickers-2026/domain-reasoning.webp',
   },
   {
     id: 'flexibility',
@@ -109,8 +120,30 @@ const DOMAINS_LIST = [
     ar: 'المرونة',
     Icon: ArrowsClockwise,
     color: '#FF7B1C',
+    art: 'Assets/brand/stickers-2026/domain-flexibility.webp',
   },
 ];
+
+const GAME_STICKER_MAP = {
+  'cancel-task': 'Assets/game-illustrations/attention-cancellation-v2.webp',
+  mot: 'Assets/game-illustrations/attention-target-tracking-v2.webp',
+  'train-switch': 'Assets/game-illustrations/attention-spaceship-v2.webp',
+  'speed-match': 'Assets/game-illustrations/speed-speed-match-v2.webp',
+  'math-gates': 'Assets/game-illustrations/speed-math-gates-v2.webp',
+  intercept: 'Assets/game-illustrations/speed-intercept-v2.webp',
+  'story-grid': 'Assets/game-illustrations/memory-story-time-v2.webp',
+  'keep-track': 'Assets/game-illustrations/memory-keep-track-v2.webp',
+  'paired-associates': 'Assets/game-illustrations/memory-pair-match-v2.webp',
+  wordle: 'Assets/game-illustrations/language-word-maze-v2.webp',
+  synonyms: 'Assets/game-illustrations/language-word-links-v2.webp',
+  trivia: 'Assets/game-illustrations/language-trivia-v2.webp',
+  'rush-hour': 'Assets/game-illustrations/reasoning-block-escape-v2.webp',
+  gatekeeper: 'Assets/game-illustrations/reasoning-gatekeeper-v2.webp',
+  detective: 'Assets/game-illustrations/reasoning-detective-v2.webp',
+  'mirror-world': 'Assets/game-illustrations/flexibility-mirror-world-v2.webp',
+  'task-switch': 'Assets/game-illustrations/flexibility-task-switch-v2.webp',
+  'sort-shift': 'Assets/game-illustrations/flexibility-sort-shift-v2.webp',
+};
 
 const ICON_MAP = {
   'cancel-task': Crosshair,
@@ -133,18 +166,18 @@ const ICON_MAP = {
   'sort-shift': Funnel,
   sudoku: GridFour,
   kenken: Calculator,
-  kakuro: ListNumbers,
-  nonogram: GridFour,
+  kakuro: Sigma,
+  nonogram: ImageSquare,
   takuzu: ListNumbers,
   hitori: Hash,
   crowns: Crown,
-  bridges: LinkIcon,
+  bridges: GitBranch,
   sliding: Shuffle,
   blockburst: Cube,
   flow: LinkIcon,
   tangram: PuzzlePiece,
   imposter: MaskHappy,
-  charades: MaskHappy,
+  charades: FilmSlate,
   describeit: MicrophoneStage,
   wavelength: ChartLineUp,
   gettoknow: Lightbulb,
@@ -231,10 +264,20 @@ export default function HomeScreen() {
     setActiveModalGame?.(null);
   }, [playSfx, setActiveModalGame]);
 
+  // Close settings modal on Escape
+  React.useEffect(() => {
+    if (!settingsOpen) return undefined;
+    const onKey = (e) => {
+      if (e.key === 'Escape') setSettingsOpen(false);
+    };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, [settingsOpen]);
+
   // ── Full-screen active game hosts ──
   if (voidRunnerOpen) {
     return (
-      <div className="pz-studio-game pz-theme-spatial pz-studio-game--void">
+      <div className="pz-studio-game pz-theme-spatial pz-studio-game--void" dir={isAr ? 'rtl' : 'ltr'}>
         <Suspense fallback={<GameLoading isAr={isAr} />}>
           <VoidRunnerLazy onBack={closeAllGames} />
         </Suspense>
@@ -246,7 +289,7 @@ export default function HomeScreen() {
     return (
       <div className="pz-studio-game pz-theme-spatial" dir={isAr ? 'rtl' : 'ltr'}>
         <Suspense fallback={<GameLoading isAr={isAr} />}>
-          <PuzzleView onBack={closeAllGames} onSolved={closeAllGames} />
+          <PuzzleView onBack={closeAllGames} />
         </Suspense>
       </div>
     );
@@ -293,7 +336,12 @@ export default function HomeScreen() {
             </button>
 
             <div className="bb-topbar-title">
-              <DomainIcon size={24} weight="fill" color={domain.color} />
+              <img
+                src={assetUrl(domain.art)}
+                alt=""
+                draggable="false"
+                className="bb-sticker-mini-medallion"
+              />
               <span>{isAr ? domain.ar : domain.en.toUpperCase()}</span>
             </div>
 
@@ -304,7 +352,6 @@ export default function HomeScreen() {
 
           <div className="bb-domain-games-stack">
             {domainGames.map((game, idx) => {
-              const GameIcon = ICON_MAP[game.gameKey] || DomainIcon;
               const pillVariant = gamePillStyles[idx % gamePillStyles.length];
               return (
                 <button
@@ -318,9 +365,7 @@ export default function HomeScreen() {
                     setActiveModalGame?.(game.gameKey);
                   }}
                 >
-                  <span className="bb-game-choice-icon">
-                    <GameIcon size={30} weight="fill" color="#FFFFFF" />
-                  </span>
+                  <GameSticker gameKey={game.gameKey} size={56} />
                   <span className="bb-game-choice-title">
                     {isAr ? game.titleAr || game.titleEn : game.titleEn}
                   </span>
@@ -367,9 +412,7 @@ export default function HomeScreen() {
           </header>
 
           <div className="bb-domains-board">
-            {DOMAINS_LIST.map((dom) => {
-              const DomIcon = dom.Icon;
-              return (
+            {DOMAINS_LIST.map((dom) => (
                 <button
                   key={dom.id}
                   type="button"
@@ -380,8 +423,14 @@ export default function HomeScreen() {
                     setSelectedDomainId(dom.id);
                   }}
                 >
-                  <span className="bb-domain-cube-icon">
-                    <DomIcon size={38} weight="fill" color="#FFFFFF" />
+                  <span className="bb-domain-sticker-wrap">
+                    <img
+                      src={assetUrl(dom.art)}
+                      alt=""
+                      draggable="false"
+                      loading="lazy"
+                      className="bb-domain-sticker-img"
+                    />
                   </span>
                   <span className="bb-domain-cube-name">
                     {isAr ? dom.ar : dom.en}
@@ -390,8 +439,7 @@ export default function HomeScreen() {
                     {isAr ? '٣ ألعاب' : '3 GAMES'}
                   </span>
                 </button>
-              );
-            })}
+            ))}
           </div>
 
           <div style={{ height: 8 }} aria-hidden="true" />
@@ -486,7 +534,7 @@ export default function HomeScreen() {
             </div>
           </header>
 
-          {/* Featured 3D Candy Banner: Void Runner */}
+          {/* Featured 3D Die-Cut Sticker Banner: Void Runner */}
           <button
             type="button"
             className="bb-void-feature-btn"
@@ -496,9 +544,12 @@ export default function HomeScreen() {
               setActiveModalGame?.('void-runner');
             }}
           >
-            <span className="bb-app-tile-cube" style={{ background: '#A259FF' }}>
-              <RocketLaunch size={34} weight="fill" color="#FFFFFF" />
-            </span>
+            <img
+              src={assetUrl('Assets/brand/stickers-2026/void-runner.webp')}
+              alt=""
+              draggable="false"
+              className="bb-void-sticker-img"
+            />
             <span className="bb-void-feature-copy">
               <span className="bb-void-feature-tag">
                 {isAr ? 'طيران ثلاثي الأبعاد' : '3D FLIGHT'}
@@ -579,7 +630,7 @@ export default function HomeScreen() {
           </button>
         </header>
 
-        {/* Centerpiece: Giant Stacked 3D Candy-Block Logo — NAYZAK GAMES */}
+        {/* Centerpiece: Stacked 3D Candy-Block Logo — NAYZAK GAMES */}
         <div className="bb-logo-hero" aria-label="NAYZAK GAMES">
           <div className="bb-logo-blocks bb-logo-blocks--nayzak" dir="ltr">
             {NAYZAK_LETTERS.map((item, idx) => (
@@ -602,7 +653,7 @@ export default function HomeScreen() {
           {isAr && <span className="bb-logo-sub">نيزك جيمز</span>}
         </div>
 
-        {/* Bottom Stack: 3 Giant Chunky 3D Pill Buttons */}
+        {/* Bottom Stack: 3 Giant Chunky 3D Pill Buttons with Die-Cut Stickers */}
         <div className="bb-home-actions">
           <button
             type="button"
@@ -613,7 +664,12 @@ export default function HomeScreen() {
               setSubView('training');
             }}
           >
-            <Brain size={28} weight="fill" />
+            <img
+              src={assetUrl('Assets/brand/stickers-2026/trophy.webp')}
+              alt=""
+              draggable="false"
+              className="bb-btn-sticker"
+            />
             <span>{isAr ? 'التدريب' : 'TRAINING'}</span>
           </button>
 
@@ -625,7 +681,12 @@ export default function HomeScreen() {
               setSubView('puzzles');
             }}
           >
-            <PuzzlePiece size={28} weight="fill" />
+            <img
+              src={assetUrl('Assets/brand/stickers-2026/puzzle-cube.webp')}
+              alt=""
+              draggable="false"
+              className="bb-btn-sticker"
+            />
             <span>{isAr ? 'الألغاز' : 'PUZZLES'}</span>
           </button>
 
@@ -637,7 +698,12 @@ export default function HomeScreen() {
               setSubView('other');
             }}
           >
-            <UsersThree size={25} weight="fill" />
+            <img
+              src={assetUrl('Assets/brand/stickers-2026/void-runner.webp')}
+              alt=""
+              draggable="false"
+              className="bb-btn-sticker bb-btn-sticker--sm"
+            />
             <span>{isAr ? 'ألعاب أخرى' : 'OTHER GAMES'}</span>
           </button>
         </div>
@@ -649,12 +715,20 @@ export default function HomeScreen() {
           className="bb-modal-backdrop"
           role="dialog"
           aria-modal="true"
-          aria-label={isAr ? 'الإعدادات' : 'Settings'}
+          aria-labelledby="bb-settings-title"
           onClick={() => setSettingsOpen(false)}
         >
           <div className="bb-settings-card" onClick={(e) => e.stopPropagation()}>
             <div className="bb-settings-head">
-              <h2>{isAr ? 'الإعدادات' : 'SETTINGS'}</h2>
+              <div className="bb-settings-title-wrap">
+                <img
+                  src={assetUrl('Assets/brand/stickers-2026/mascot.webp')}
+                  alt=""
+                  draggable="false"
+                  className="bb-modal-sticker"
+                />
+                <h2 id="bb-settings-title">{isAr ? 'الإعدادات' : 'SETTINGS'}</h2>
+              </div>
               <button
                 type="button"
                 className="bb-close-btn"
@@ -668,6 +742,8 @@ export default function HomeScreen() {
             <div className="bb-settings-list">
               <button
                 type="button"
+                role="switch"
+                aria-checked={sfxEnabled}
                 className="bb-setting-row"
                 onClick={() => {
                   const next = !sfxEnabled;
@@ -718,7 +794,7 @@ export default function HomeScreen() {
                   <ChartPolar size={22} weight="fill" color="#FFD43B" />
                   <span>{isAr ? 'إحصائياتي' : 'My Stats'}</span>
                 </span>
-                <span className="bb-toggle-pill">→</span>
+                <span className="bb-toggle-pill">{isAr ? '←' : '→'}</span>
               </button>
             </div>
           </div>

@@ -1,6 +1,8 @@
 import React, { useState, useCallback, useRef, useEffect } from 'react';
 import { GAME_COLORS, GAME_STIMULUS_6, shadeOf } from '../../../../shared/gamePalette';
 import { useApp } from '../../../../../../context/AppContext';
+import { getSavedLevelStars, recordLevelReward } from '../../../../../../lib/rewardSystem';
+import StarChestBar from '../../../../../../components/shared/StarChestBar';
 import { IconBack } from '../../../../shared/TrainingIcons';
 import {
   TrainingMenuBar,
@@ -10,7 +12,7 @@ import {
   TrainingChallengeHandoff,
 } from '../../../../shared/TrainingChrome';
 import PassPlaySetup from '../../../../shared/PassPlaySetup';
-import { TrainingLevelGrid, TrainingModeList, TrainingScreenShell } from '../../../../shared/TrainingScreens';
+import { TrainingModeList, TrainingScreenShell } from '../../../../shared/TrainingScreens';
 import PlanetPath from '../../../../shared/PlanetPath/PlanetPath.jsx';
 import '../../../attention/games/cancellation/cancelAtlas.css';
 import HubScienceLink from '../../../../shared/HubScienceLink';
@@ -246,7 +248,8 @@ const UI_AR = {
 };
 
 export default function RushHourGame({ onBack, workoutMode = false, cosmosAutoPlay = false, assessmentMode = false, onAssessmentComplete, onAssessmentExit, assessmentLabel, assessmentStep, assessmentDomainId = 'reasoning' }) {
-  const { playSfx, currentLang, awardLadderWin, awardFreeRun } = useApp();
+  const { playSfx, currentLang, awardLadderWin, awardFreeRun, awardPoints } = useApp();
+  const [rhReward, setRhReward] = useState(null);
   const isAr = currentLang === 'ar';
   const t = isAr ? UI_AR : UI_EN;
   const [cosmosEmbed, setCosmosEmbed] = useState(false);
@@ -1082,7 +1085,18 @@ export default function RushHourGame({ onBack, workoutMode = false, cosmosAutoPl
       const dk = diffKeyRef.current;
       if (mode === 'levels') {
         syncProgressWin(dk, lv, nextM);
-        awardLadderWin('rush', ladderLvRef.current, RH_LADDER_LEVELS);
+        const curLad = ladderLvRef.current || 1;
+        const basePts = awardLadderWin('rush', curLad, RH_LADDER_LEVELS) ?? 0;
+        const earned = rhLevelStars(curLad, nextM);
+        const reward = recordLevelReward({
+          gameKey: 'rush-hour',
+          tier: 'lad',
+          level: curLad,
+          res: { won: true, stars: earned },
+          baseClaimedPoints: basePts,
+        });
+        if (reward.extraBonusPoints > 0) awardPoints?.(reward.extraBonusPoints);
+        setRhReward(reward);
         trialLogRef.current?.finish({ won: true, moves: nextM, par: parMoves });
         trialLogRef.current = null;
       }
@@ -1099,7 +1113,7 @@ export default function RushHourGame({ onBack, workoutMode = false, cosmosAutoPl
         setFreeRoundsWon(freeRoundsWonRef.current);
       }
     }, 280);
-  }, [awardLadderWin, exitRow, grid, parMoves, playSfx, syncProgressWin]);
+  }, [awardLadderWin, awardPoints, exitRow, grid, parMoves, playSfx, syncProgressWin]);
 
   const nudgePiece = useCallback((pid, delta) => {
     if (wonRef.current || phase !== 'play' || pauseOpen || quitOpen) return;
@@ -1562,7 +1576,7 @@ export default function RushHourGame({ onBack, workoutMode = false, cosmosAutoPl
           }}
           stars={(lv) => {
             const best = progress.best?.[`lad-${lv}`];
-            return rhLevelStars(lv, best);
+            return Math.max(rhLevelStars(lv, best), getSavedLevelStars('rush-hour', 'lad', lv));
           }}
           bands={RH_BANDS(isAr)}
           sections={RH_SECTIONS}
@@ -1575,6 +1589,7 @@ export default function RushHourGame({ onBack, workoutMode = false, cosmosAutoPl
             setDiffKey(diff);
             setLevelIndex(li);
             ladderLvRef.current = lv;
+            setRhReward(null);
             setPlayMode('levels');
             setPhase('play');
           }}
@@ -1688,7 +1703,7 @@ export default function RushHourGame({ onBack, workoutMode = false, cosmosAutoPl
               ? t.free
               : playMode === 'challenge'
                 ? t.challenge
-                : `${DM[diffKey]?.label ?? ''} · ${t.level} ${levelIndex}`
+                : `${t.level} ${ladderLvRef.current || levelIndex}`
         }
         subtitle={
           playMode === 'free' && levelDef?.diff != null
@@ -2072,123 +2087,80 @@ export default function RushHourGame({ onBack, workoutMode = false, cosmosAutoPl
                 {'★'.repeat(stars)} {stars === 3 ? t.perfect : stars === 2 ? t.good : t.tryLower}
               </div>
             )}
-            <div style={{ display: 'flex', gap: 10, marginTop: 20, justifyContent: 'center', flexWrap: 'wrap' }}>
+            {playMode === 'levels' && rhReward ? (
+              <div className="bb-rh-reward-wrap">
+                <div className="bb-reward-chips">
+                  {rhReward.totalPoints > 0 ? (
+                    <span className="bb-reward-chip bb-reward-chip--xp">+{rhReward.totalPoints} {isAr ? 'نقطة' : 'pts'}</span>
+                  ) : null}
+                  {rhReward.winStreak >= 2 ? (
+                    <span className="bb-reward-chip bb-reward-chip--streak">🔥 ×{rhReward.winStreak}</span>
+                  ) : null}
+                </div>
+                <StarChestBar compact isAr={isAr} playSfx={playSfx} />
+              </div>
+            ) : null}
+            <div style={{ display: 'flex', flexDirection: 'column', gap: 10, marginTop: 18, width: '100%' }}>
               {playMode === 'challenge' ? (
                 <>
                   <button
                     type="button"
+                    className="ct-fq-btn ct-fq-btn-pri bb-btn-hero"
                     onClick={() => {
                       playSfx('click');
                       advanceRhChallengeAfterWin(moves);
                     }}
-                    style={{
-                      padding: '10px 18px',
-                      borderRadius: 10,
-                      border: '2px solid var(--ink-outline)',
-                      background: 'linear-gradient(180deg, var(--game-ok), var(--game-ok-edge))',
-                      fontFamily: "'Outfit', system-ui, sans-serif",
-                      fontSize: 15,
-                      letterSpacing: 1.2,
-                      cursor: 'pointer',
-                      boxShadow: '3px 3px 0 var(--ink-outline)',
-                      color: 'var(--surface-raised)',
-                    }}
                   >
                     {t.nextRound}
                   </button>
-                  <button
-                    type="button"
-                    onClick={() => {
-                      playSfx('click');
-                      setWon(false);
-                      wonRef.current = false;
-                      resetRound();
-                    }}
-                    style={{
-                      padding: '10px 18px',
-                      borderRadius: 10,
-                      border: '2px solid var(--ink-outline)',
-                      background: 'linear-gradient(180deg, var(--game-accent), var(--game-accent))',
-                      fontFamily: "'Outfit', system-ui, sans-serif",
-                      fontSize: 15,
-                      letterSpacing: 1.2,
-                      cursor: 'pointer',
-                      boxShadow: '3px 3px 0 var(--ink-outline)',
-                      color: 'var(--ink-outline)',
-                    }}
-                  >
-                    {t.playAgain}
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => {
-                      playSfx('click');
-                      setWon(false);
-                      wonRef.current = false;
-                      setChalFrozenDef(null);
-                      setChalTurnOpen(false);
-                      setPhase('chal');
-                    }}
-                    style={{
-                      padding: '10px 18px',
-                      borderRadius: 10,
-                      border: '2px solid var(--ink-outline)',
-                      background: 'linear-gradient(180deg, #fff 0%, var(--surface-raised) 100%)',
-                      fontFamily: "'Outfit', system-ui, sans-serif",
-                      fontSize: 15,
-                      letterSpacing: 1.2,
-                      cursor: 'pointer',
-                      boxShadow: '3px 3px 0 var(--ink-outline)',
-                      color: 'var(--game-ink)',
-                    }}
-                  >
-                    {t.hub}
-                  </button>
-                </>
-              ) : (
-                <>
-                  <button
-                    type="button"
-                    onClick={() => {
-                      playSfx('click');
-                      resetRound();
-                    }}
-                    style={{
-                      padding: '10px 18px',
-                      borderRadius: 10,
-                      border: '2px solid var(--ink-outline)',
-                      background: 'linear-gradient(180deg, var(--game-accent), var(--game-accent))',
-                      fontFamily: "'Outfit', system-ui, sans-serif",
-                      fontSize: 15,
-                      letterSpacing: 1.2,
-                      cursor: 'pointer',
-                      boxShadow: '3px 3px 0 var(--ink-outline)',
-                      color: 'var(--ink-outline)',
-                    }}
-                  >
-                    {t.playAgain}
-                  </button>
-                  {playMode === 'levels' && levelIndex < RH_LEVELS_PER_TIER && (
+                  <div style={{ display: 'flex', gap: 10 }}>
                     <button
                       type="button"
+                      className="ct-fq-btn ct-fq-btn-ghost"
+                      style={{ flex: 1 }}
                       onClick={() => {
                         playSfx('click');
                         setWon(false);
                         wonRef.current = false;
-                        setLevelIndex((n) => n + 1);
-                        setPhase('play');
+                        resetRound();
                       }}
-                      style={{
-                        padding: '10px 18px',
-                        borderRadius: 10,
-                        border: '2px solid var(--ink-outline)',
-                        background: 'linear-gradient(180deg, #fff 0%, var(--surface-raised) 100%)',
-                        fontFamily: "'Outfit', system-ui, sans-serif",
-                        fontSize: 15,
-                        letterSpacing: 1.2,
-                        cursor: 'pointer',
-                        boxShadow: '3px 3px 0 var(--ink-outline)',
-                        color: 'var(--game-ink)',
+                    >
+                      {t.playAgain}
+                    </button>
+                    <button
+                      type="button"
+                      className="ct-fq-btn ct-fq-btn-ghost"
+                      style={{ flex: 1 }}
+                      onClick={() => {
+                        playSfx('click');
+                        setWon(false);
+                        wonRef.current = false;
+                        setChalFrozenDef(null);
+                        setChalTurnOpen(false);
+                        setPhase('chal');
+                      }}
+                    >
+                      {t.hub}
+                    </button>
+                  </div>
+                </>
+              ) : (
+                <>
+                  {playMode === 'levels' && (ladderLvRef.current || 1) < RH_LADDER_LEVELS && (
+                    <button
+                      type="button"
+                      className="ct-fq-btn ct-fq-btn-pri bb-btn-hero"
+                      onClick={() => {
+                        playSfx('click');
+                        setWon(false);
+                        wonRef.current = false;
+                        setRhReward(null);
+                        const nextLad = (ladderLvRef.current || 1) + 1;
+                        const { diff, li } = rhLadderToTier(nextLad);
+                        ladderLvRef.current = nextLad;
+                        setDiffKey(diff);
+                        setLevelIndex(li);
+                        setPhase('play');
                       }}
                     >
                       {t.next}
@@ -2197,55 +2169,47 @@ export default function RushHourGame({ onBack, workoutMode = false, cosmosAutoPl
                   {playMode === 'free' && (
                     <button
                       type="button"
+                      className="ct-fq-btn ct-fq-btn-pri bb-btn-hero"
                       onClick={() => {
                         playSfx('click');
                         setWon(false);
                         wonRef.current = false;
                         setFreeStage((s) => s + 1);
                       }}
-                      style={{
-                        padding: '10px 18px',
-                        borderRadius: 10,
-                        border: '2px solid var(--ink-outline)',
-                        background: 'linear-gradient(180deg, var(--game-ok), var(--game-ok-edge))',
-                        fontFamily: "'Outfit', system-ui, sans-serif",
-                        fontSize: 15,
-                        letterSpacing: 1.2,
-                        cursor: 'pointer',
-                        boxShadow: '3px 3px 0 var(--ink-outline)',
-                        color: 'var(--surface-raised)',
-                      }}
                     >
                       {t.nextRound}
                     </button>
                   )}
-                  <button
-                    type="button"
-                    onClick={() => {
-                      playSfx('click');
-                      setWon(false);
-                      wonRef.current = false;
-                      if (playMode === 'free') {
-                        endFreeRun();
-                      } else {
-                        setPhase('levels');
-                      }
-                    }}
-                    style={{
-                      padding: '10px 18px',
-                      borderRadius: 10,
-                      border: '2px solid var(--ink-outline)',
-                      background: 'linear-gradient(180deg, #fff 0%, var(--surface-raised) 100%)',
-                      fontFamily: "'Outfit', system-ui, sans-serif",
-                      fontSize: 15,
-                      letterSpacing: 1.2,
-                      cursor: 'pointer',
-                      boxShadow: '3px 3px 0 var(--ink-outline)',
-                      color: 'var(--game-ink)',
-                    }}
-                  >
-                    {playMode === 'free' ? (isAr ? 'إنهاء المحاولة' : 'End run') : t.hub}
-                  </button>
+                  <div style={{ display: 'flex', gap: 10 }}>
+                    <button
+                      type="button"
+                      className="ct-fq-btn ct-fq-btn-ghost"
+                      style={{ flex: 1 }}
+                      onClick={() => {
+                        playSfx('click');
+                        resetRound();
+                      }}
+                    >
+                      {t.playAgain}
+                    </button>
+                    <button
+                      type="button"
+                      className="ct-fq-btn ct-fq-btn-ghost"
+                      style={{ flex: 1 }}
+                      onClick={() => {
+                        playSfx('click');
+                        setWon(false);
+                        wonRef.current = false;
+                        if (playMode === 'free') {
+                          endFreeRun();
+                        } else {
+                          setPhase('levels');
+                        }
+                      }}
+                    >
+                      {playMode === 'free' ? (isAr ? 'إنهاء المحاولة' : 'End run') : t.hub}
+                    </button>
+                  </div>
                 </>
               )}
             </div>

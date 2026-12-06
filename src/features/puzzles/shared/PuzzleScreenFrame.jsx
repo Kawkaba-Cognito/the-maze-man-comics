@@ -8,6 +8,7 @@ import { TUTORIAL_UI } from './tutorialContent';
 import { usePuzzleTutorial } from './usePuzzleTutorial';
 import { useApp } from '../../../context/AppContext';
 import { puzzleWinPoints } from '../../../lib/points';
+import { recordPuzzleReward } from '../../../lib/rewardSystem';
 import { makeTrialHint } from './useHint';
 
 /** Hub + play shell for non-number puzzles (sliding, bridges, …). */
@@ -35,6 +36,7 @@ export default function PuzzleScreenFrame({
   const tutLabels = TUTORIAL_UI[isAr ? 'ar' : 'en'];
   const { awardPoints } = useApp();
   const awardedRef = useRef(false);
+  const [winReward, setWinReward] = useState(null);
 
   const tutorial = usePuzzleTutorial(puzzleId, isAr, {
     onStartGame: (n) => {
@@ -67,12 +69,18 @@ export default function PuzzleScreenFrame({
     if (trialMode || !solved) return;
     if (!awardedRef.current) {
       awardedRef.current = true;
-      awardPoints(puzzleWinPoints(size, onAwardSizes ?? sizes));
+      const basePts = puzzleWinPoints(size, onAwardSizes ?? sizes);
+      const reward = recordPuzzleReward({ puzzleId, size, elapsed, basePoints: basePts });
+      setWinReward(reward);
+      awardPoints(basePts + reward.extraBonusPoints);
     }
-  }, [solved, size, awardPoints, trialMode, onAwardSizes, sizes]);
+  }, [solved, size, elapsed, puzzleId, awardPoints, trialMode, onAwardSizes, sizes]);
 
   useEffect(() => {
-    if (!solved) awardedRef.current = false;
+    if (!solved) {
+      awardedRef.current = false;
+      setWinReward(null);
+    }
   }, [solved]);
 
   const hubCenter = (
@@ -102,7 +110,7 @@ export default function PuzzleScreenFrame({
       })
     : null;
 
-  const frameCtx = { onboarding, trialMode };
+  const frameCtx = { onboarding, trialMode, winReward, isAr, hasFrame: true };
 
   if (view === 'hub') {
     return (

@@ -85,7 +85,6 @@ export default function SlidingPuzzle({ onBack, onSolved }) {
       setSolved(true);
       onSolved?.();
       playSfx('win');
-      awardPoints(puzzleWinPoints(size, CONFIG.sizes));
     }
   }, [state, solved, size, playSfx, awardPoints, onSolved, trialActive]);
 
@@ -132,7 +131,7 @@ export default function SlidingPuzzle({ onBack, onSolved }) {
           elapsed={elapsed}
           playSfx={playSfx}
           onPlayAgain={() => newGame(size)}
-          onChangeSize={() => {}}
+          onChangeSize={() => setSize(null)}
         />
       ) : null}
     </PuzzleScreenFrame>

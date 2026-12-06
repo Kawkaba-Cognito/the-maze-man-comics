@@ -1,6 +1,6 @@
 import React, { useCallback, useMemo, useRef, useState } from 'react';
 import { Sword } from '@phosphor-icons/react';
-import { TrainingScreenShell, TrainingDifficultySelect, TrainingLevelGrid, TrainingModeList } from './TrainingScreens';
+import { TrainingScreenShell, TrainingDifficultySelect, TrainingModeList } from './TrainingScreens';
 import { TrainingChallengeHandoff } from './TrainingChrome';
 import PassPlaySetup from './PassPlaySetup';
 import HubScienceLink from './HubScienceLink';
@@ -16,6 +16,8 @@ import { useCoachRun } from './tutorials/coach/useCoachRun';
 import { coachIdFor } from './tutorials/coach/coachRegistry';
 import PlayResults from './PlayResults';
 import PlanetPath from './PlanetPath/PlanetPath.jsx';
+import { useApp } from '../../../context/AppContext';
+import { getSavedLevelStars, recordLevelReward } from '../../../lib/rewardSystem';
 import '../domains/attention/games/cancellation/cancelAtlas.css';
 
 /*
@@ -188,6 +190,7 @@ export default function ModeShell({
   const ladderLevels = Number(ladder?.levels) || 0;
   const isLadder = ladderLevels > 0;
   const effCount = isLadder ? ladderLevels : levelCount;
+  const { awardLadderWin, awardTrainingWin, awardPoints } = useApp();
 
   const [prog, setProg] = useState(() => {
     const p = loadProg(storageKey);
@@ -271,22 +274,46 @@ export default function ModeShell({
   const levelCountLabel = levelCount.toLocaleString(isAr ? 'ar-EG' : 'en-US');
 
   const onLevelResult = useCallback((res) => {
-    if (res.won) {
-      setProg((p) => {
-        let next;
-        if (isLadder) {
-          const cur = new Set(p.lad || []); cur.add(level);
-          next = { ...p, lad: [...cur] };
-        } else {
-          const cur = new Set(p.done?.[diff] || []); cur.add(level);
-          next = { ...p, done: { ...p.done, [diff]: [...cur] } };
-        }
-        saveProg(storageKey, next); return next;
+    const tierKey = isLadder ? 'lad' : (diff || 'med');
+    let reward = null;
+
+    if (mode !== 'free') {
+      let baseClaimed = 0;
+      if (res.won) {
+        baseClaimed = isLadder
+          ? (awardLadderWin?.(gameId, level, effCount) ?? 0)
+          : (awardTrainingWin?.(gameId, diff, level, levelCount) ?? 0);
+      }
+      reward = recordLevelReward({
+        gameKey: gameId,
+        tier: tierKey,
+        level,
+        res,
+        baseClaimedPoints: baseClaimed,
       });
+      if (reward.extraBonusPoints > 0) {
+        awardPoints?.(reward.extraBonusPoints);
+      }
+
+      if (res.won) {
+        setProg((p) => {
+          let next;
+          const nextStars = { ...(p.stars || {}), [level]: Math.max((p.stars || {})[level] || 0, reward.stars || 1) };
+          if (isLadder) {
+            const cur = new Set(p.lad || []); cur.add(level);
+            next = { ...p, lad: [...cur], stars: nextStars };
+          } else {
+            const cur = new Set(p.done?.[diff] || []); cur.add(level);
+            next = { ...p, done: { ...p.done, [diff]: [...cur] }, stars: nextStars };
+          }
+          saveProg(storageKey, next); return next;
+        });
+      }
     }
-    setResult({ ...res, diff, level });
+
+    setResult({ ...res, diff, level, reward });
     setPhase('result');
-  }, [diff, level, storageKey, isLadder]);
+  }, [awardLadderWin, awardPoints, awardTrainingWin, diff, effCount, gameId, isLadder, level, levelCount, mode, storageKey]);
 
   // ── Pass n Play orchestration ──
   const startPass = useCallback(() => {
@@ -322,13 +349,17 @@ export default function ModeShell({
      the top of this component. */
   startFreeRef.current = () => {
     setMode('free');
-    setPhase('free-intro');
+    freeSeedRef.current = freshSurvivalSeed();
+    setPhase('play');
   };
 
   const startMode = (m) => {
     playSfx?.('click');
     setMode(m);
-    if (m === 'free') setPhase('free-intro');
+    if (m === 'free') {
+      freeSeedRef.current = freshSurvivalSeed();
+      setPhase('play');
+    }
     // A ladder game has no difficulty screen — that is the whole point of it.
     else if (m === 'levels') setPhase(isLadder ? 'levels' : 'diff');
     else {
@@ -417,46 +448,31 @@ export default function ModeShell({
     );
   }
 
-  // ── Level grid or Planet Path (100) ──
+  // ── Level grid (Unified 5-column 3D Beige Stage Cards across all 18 games) ──
   if (phase === 'levels') {
-    if (ladder?.planetPath) {
-      return (
-        <div className={isAtlas ? 'cx-atlas' : undefined} style={{ display: 'contents' }}>
-          <PlanetPath
-            isAr={isAr}
-            playSfx={playSfx}
-            onBack={isLadder ? goMenu : () => setPhase('diff')}
-            title={isLadder ? T : `${dm[diff]?.label ?? ''}`}
-            blurb={isLadder
-              ? t.ladderBlurb(effCount.toLocaleString(isAr ? 'ar-EG' : 'en-US'))
-              : (isAr ? `${T} · ${levelCountLabel} مستويات · افتح بالترتيب` : `${T} · ${levelCountLabel} levels · unlock in order`)}
-            count={effCount}
-            isUnlocked={() => true}
-            isDone={ladder.isDone || isDone}
-            sublabel={ladder.sublabel || ((lv) => `L${lv}`)}
-            onPick={(lv) => { setLevel(lv); setMode('levels'); setPhase('play'); }}
-            bands={ladder.bands}
-            sections={ladder.sections}
-            stars={ladder.stars || ((lv) => (prog.stars || {})[lv] || 0)}
-            help={ladder.help}
-            bandSigils={ladder.bandSigils}
-            shellClassName={isAtlas ? 'cx-page cpp-page cx-atlas' : 'cx-page cpp-page'}
-          />
-        </div>
-      );
-    }
+    const tierKey = isLadder ? 'lad' : (diff || 'med');
+    const starLookup = ladder?.stars || ((lv) => getSavedLevelStars(gameId, tierKey, lv) || (prog.stars || {})[lv] || 0);
     return (
       <div className={isAtlas ? 'cx-atlas' : undefined} style={{ display: 'contents' }}>
-        <TrainingLevelGrid
-          isAr={isAr} playSfx={playSfx}
+        <PlanetPath
+          isAr={isAr}
+          playSfx={playSfx}
           onBack={isLadder ? goMenu : () => setPhase('diff')}
           title={isLadder ? T : `${dm[diff]?.label ?? ''}`}
           blurb={isLadder
             ? t.ladderBlurb(effCount.toLocaleString(isAr ? 'ar-EG' : 'en-US'))
             : (isAr ? `${T} · ${levelCountLabel} مستويات · افتح بالترتيب` : `${T} · ${levelCountLabel} levels · unlock in order`)}
-          count={effCount} isUnlocked={isUnlocked} isDone={isDone}
-          sublabel={(lv) => `L${lv}`}
+          count={effCount}
+          isUnlocked={ladder?.isUnlocked || isUnlocked}
+          isDone={ladder?.isDone || isDone}
+          sublabel={ladder?.sublabel || ((lv) => `L${lv}`)}
           onPick={(lv) => { setLevel(lv); setMode('levels'); setPhase('play'); }}
+          bands={ladder?.bands}
+          sections={ladder?.sections}
+          stars={starLookup}
+          help={ladder?.help}
+          bandSigils={ladder?.bandSigils}
+          shellClassName={isAtlas ? 'cx-page cpp-page cx-atlas' : 'cx-page cpp-page'}
         />
       </div>
     );
@@ -524,6 +540,7 @@ export default function ModeShell({
               ? (result.correct != null ? [{ value: `✓${result.correct}`, label: isAr ? 'صحيحة' : 'correct' }] : [])
               : (Number.isFinite(score) ? [{ value: score, label: t.score }] : [])}
             notes={summaryNote ? [summaryNote] : []}
+            reward={result.reward}
             actions={actions}
             onMenu={isFreeResult ? goMenu : () => { setPhase('levels'); setResult(null); }}
             playSfx={playSfx}

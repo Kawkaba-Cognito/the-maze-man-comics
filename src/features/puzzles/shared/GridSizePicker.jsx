@@ -1,5 +1,10 @@
-import React from 'react';
-import { PUZZLE_UI, sizeTierHint } from './puzzleStrings';
+import React, { useEffect, useState } from 'react';
+import { Flame, Sparkle, Star } from '@phosphor-icons/react';
+import { sizeTierHint } from './puzzleStrings';
+import { usePuzzleFrame } from './PuzzleFrameContext';
+import { recordPuzzleReward } from '../../../lib/rewardSystem';
+import { useApp } from '../../../context/AppContext';
+import StarChestBar from '../../../components/shared/StarChestBar';
 
 const SIZE_MODS = {
   3: 'ct-puzzle-grid-pick--s3',
@@ -44,20 +49,77 @@ export function PuzzleHint({ children }) {
   return <p className="ct-puzzle-hint">{children}</p>;
 }
 
-export function PuzzleWinBanner({ t, moves, elapsed, onPlayAgain, onChangeSize, playSfx }) {
+export function PuzzleWinBanner({ t, moves, elapsed, onPlayAgain, onChangeSize, playSfx, reward: rewardProp, isAr: isArProp }) {
+  const ctx = usePuzzleFrame();
+  const { currentLang, awardPoints } = useApp();
+  const isAr = isArProp ?? ctx?.isAr ?? (currentLang === 'ar');
+  const [standaloneReward, setStandaloneReward] = useState(null);
+  const recordedRef = React.useRef(false);
+
+  useEffect(() => {
+    if (rewardProp || ctx?.hasFrame || recordedRef.current) return undefined;
+    recordedRef.current = true;
+    const rec = recordPuzzleReward({ puzzleId: 'puzzle', size: 4, elapsed: elapsed ?? 45, moves, basePoints: 12 });
+    if (rec.extraBonusPoints > 0) awardPoints?.(rec.extraBonusPoints);
+    setStandaloneReward(rec);
+    return undefined;
+  }, [rewardProp, ctx?.hasFrame, elapsed, moves, awardPoints]);
+
+  const reward = rewardProp ?? ctx?.winReward ?? standaloneReward;
+  const stars = reward?.stars ?? 3;
+
+  useEffect(() => {
+    const timers = [];
+    for (let i = 1; i <= Math.min(3, stars); i += 1) {
+      timers.push(window.setTimeout(() => {
+        playSfx?.(`star${i}`);
+      }, 100 + (i - 1) * 150));
+    }
+    return () => timers.forEach((id) => window.clearTimeout(id));
+  }, [stars, playSfx]);
+
   return (
-    <div className="ct-puzzle-win" role="status">
-      <div className="ct-puzzle-win-badge">★</div>
+    <div className="ct-puzzle-win bb-puzzle-win" role="status" dir={isAr ? 'rtl' : 'ltr'}>
+      <div className="bb-win-stars-arch bb-win-stars-arch--compact" aria-label={isAr ? `${stars} نجوم` : `${stars} stars`}>
+        {[1, 2, 3].map((n) => (
+          <span
+            key={n}
+            className={`bb-win-star-slot bb-win-star-slot--s${n}${n <= stars ? ' is-earned' : ''}`}
+            style={{ '--star-delay': `${80 + (n - 1) * 130}ms` }}
+          >
+            <Star size={n === 2 ? 36 : 28} weight="fill" />
+          </span>
+        ))}
+      </div>
       <h3 className="ct-puzzle-win-title">{t.solved}</h3>
+      {reward ? (
+        <div className="bb-reward-chips">
+          {reward.totalPoints > 0 ? (
+            <span className="bb-reward-chip bb-reward-chip--xp">
+              <Sparkle size={14} weight="fill" />
+              <span>+{reward.totalPoints} {isAr ? 'نقطة' : 'pts'}</span>
+            </span>
+          ) : null}
+          {reward.winStreak >= 2 ? (
+            <span className="bb-reward-chip bb-reward-chip--streak">
+              <Flame size={14} weight="fill" />
+              <span>{isAr ? `سلسلة ×${reward.winStreak}` : `Streak ×${reward.winStreak}`}</span>
+            </span>
+          ) : null}
+        </div>
+      ) : null}
       <p className="ct-puzzle-win-meta">
         {moves != null ? t.moves(moves) : null}
         {moves != null && elapsed != null ? ' · ' : null}
         {elapsed != null ? t.time(elapsed) : null}
       </p>
+      <div className="bb-results-chest-wrap">
+        <StarChestBar compact isAr={isAr} playSfx={playSfx} />
+      </div>
       <div className="ct-puzzle-win-actions">
         <button
           type="button"
-          className="ct-training-btn ct-training-btn--pri"
+          className="ct-training-btn ct-training-btn--pri bb-btn-hero"
           onClick={() => {
             playSfx('click');
             onPlayAgain();

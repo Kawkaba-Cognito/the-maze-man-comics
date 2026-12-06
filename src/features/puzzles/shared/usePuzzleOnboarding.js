@@ -2,7 +2,6 @@ import { useState, useCallback, useMemo, useEffect } from 'react';
 import {
   markOnboardingComplete,
   markOnboardingSkipped,
-  shouldRunOnboarding,
 } from '../../shared/tutorials/tutorialStorage';
 import {
   coachStepMatches,
@@ -16,7 +15,7 @@ import { pickCheer } from './puzzleTrials/trialCheers';
  */
 export function usePuzzleOnboarding(puzzleId, isAr, { onOnboardingComplete } = {}) {
   const trial = useMemo(() => getPuzzleTrial(puzzleId), [puzzleId]);
-  const [phase, setPhase] = useState(() => (shouldRunOnboarding(puzzleId) ? 'carousel' : null));
+  const [phase, setPhase] = useState(null);
   const [rulesOnly, setRulesOnly] = useState(false);
   const [trialState, setTrialState] = useState(null);
   const [coachIndex, setCoachIndex] = useState(0);
@@ -170,7 +169,7 @@ export function usePuzzleOnboarding(puzzleId, isAr, { onOnboardingComplete } = {
   return {
     phase,
     rulesOnly,
-    shouldRun: shouldRunOnboarding(puzzleId),
+    shouldRun: false,
     onboardingOpen: phase != null,
     trialState,
     trialActive: phase === 'coached',

@@ -85,21 +85,21 @@
  * DOM games and canvas games render different boards.
  */
 export const GAME_SKY = Object.freeze({
-  top: '#3A61BC',
-  mid: '#28448E',
-  low: '#182959',
-  bot: '#182959',
-  clayTop: '#243B7B',
-  clayLow: '#162452',
-  claySurface: '#FFFFFF',
+  top: '#FAF4E8',
+  mid: '#EFE5D3',
+  low: '#DFD0B8',
+  bot: '#DFD0B8',
+  clayTop: '#FAF4E8',
+  clayLow: '#E5D7C0',
+  claySurface: '#FFFDF8',
   /** For a DOM background. */
-  gradient: 'linear-gradient(180deg, #3A61BC 0%, #28448E 55%, #182959 100%)',
+  gradient: 'linear-gradient(180deg, #FAF4E8 0%, #EFE5D3 55%, #DFD0B8 100%)',
   /** Single-colour fallback (canvas clear, Three.js clear colour). */
-  flat: '#243C7B',
+  flat: '#EFE5D3',
 });
 
 /** Body text and the outline for light pieces. */
-export const GAME_INK = '#FFFFFF';
+export const GAME_INK = '#2B2118';
 
 /**
  * The six playfield roles (Block Blast Candy-Jewel palette).
