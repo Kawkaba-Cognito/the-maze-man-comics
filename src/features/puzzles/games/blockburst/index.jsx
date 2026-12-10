@@ -1,5 +1,7 @@
 import React, { useState, useEffect, useRef, useCallback, useMemo } from 'react';
 import {
+  ArrowLeft,
+  ArrowRight,
   Crown,
   GearSix,
   House,
@@ -195,25 +197,40 @@ export default function BlockBurst({ onBack, onSolved, recruitMode }) {
     [board]
   );
 
+  const dragRef = useRef(null);
+  dragRef.current = drag;
+  const computeTargetRef = useRef(null);
+  computeTargetRef.current = computeTarget;
+  const commitPlaceRef = useRef(null);
+  commitPlaceRef.current = commitPlace;
+
+  const dragIndex = drag ? drag.i : null;
   useEffect(() => {
-    if (!drag) return undefined;
+    if (dragIndex == null) return undefined;
     const move = (e) => {
-      const target = computeTarget(drag.piece, e.clientX, e.clientY);
-      setDrag((d) => (d ? { ...d, x: e.clientX, y: e.clientY, target } : d));
+      const d = dragRef.current;
+      if (!d) return;
+      const target = computeTargetRef.current?.(d.piece, e.clientX, e.clientY);
+      setDrag((cur) => (cur ? { ...cur, x: e.clientX, y: e.clientY, target } : cur));
     };
     const up = (e) => {
-      const target = computeTarget(drag.piece, e.clientX, e.clientY);
-      if (target && target.valid) commitPlace(drag.i, drag.piece, target.row, target.col);
+      const d = dragRef.current;
+      if (d) {
+        const target = computeTargetRef.current?.(d.piece, e.clientX, e.clientY);
+        if (target && target.valid) commitPlaceRef.current?.(d.i, d.piece, target.row, target.col);
+      }
       setDrag(null);
     };
+    const cancel = () => setDrag(null);
     window.addEventListener('pointermove', move, { passive: false });
     window.addEventListener('pointerup', up);
-    window.addEventListener('pointercancel', () => setDrag(null));
+    window.addEventListener('pointercancel', cancel);
     return () => {
       window.removeEventListener('pointermove', move);
       window.removeEventListener('pointerup', up);
+      window.removeEventListener('pointercancel', cancel);
     };
-  }, [drag, computeTarget]); // eslint-disable-line react-hooks/exhaustive-deps
+  }, [dragIndex]);
 
   const clearPreview = useMemo(() => {
     const rows = new Set();
@@ -324,7 +341,7 @@ export default function BlockBurst({ onBack, onSolved, recruitMode }) {
           ⚡ {score} / {target}
         </div>
         <div className="bb-board-wrap">
-          <div ref={boardRef} className="bb-board mz-rec-bb-board" style={{ touchAction: 'none' }}>
+          <div ref={boardRef} className="bb-board mz-rec-bb-board" style={{ touchAction: 'none', direction: 'ltr' }}>
             {board.map((row, r) =>
               row.map((v, c) => {
                 let ghost = false;
@@ -360,6 +377,7 @@ export default function BlockBurst({ onBack, onSolved, recruitMode }) {
                 <div
                   className="bb-piece"
                   style={{
+                    direction: 'ltr',
                     gridTemplateColumns: `repeat(${piece.w}, 1fr)`,
                     gridTemplateRows: `repeat(${piece.h}, 1fr)`,
                   }}
@@ -383,6 +401,61 @@ export default function BlockBurst({ onBack, onSolved, recruitMode }) {
             </div>
           ))}
         </div>
+        {over && (
+          <div className="bb-over">
+            <Crown size={36} weight="fill" color="#FFD43B" />
+            <div className="bb-over-title">{isAr ? 'لا توجد حركات!' : 'NO MORE MOVES'}</div>
+            <div className="bb-over-score">{score}</div>
+            <div className="bb-over-actions">
+              <button
+                type="button"
+                className="bb-giant-btn bb-giant-btn--green"
+                onClick={() => {
+                  playSfx?.('pop');
+                  restart();
+                }}
+              >
+                <Play size={20} weight="fill" />
+                <span>{t.playAgain}</span>
+              </button>
+            </div>
+          </div>
+        )}
+        {drag &&
+          (() => {
+            const cell = drag.target?.cell || 28;
+            return (
+              <div
+                className="bb-drag-ghost"
+                style={{
+                  direction: 'ltr',
+                  left: drag.x - (drag.piece.w * cell) / 2,
+                  top: drag.y - (drag.piece.h * cell) / 2 - cell * 0.9,
+                  width: drag.piece.w * cell,
+                  height: drag.piece.h * cell,
+                  gridTemplateColumns: `repeat(${drag.piece.w}, 1fr)`,
+                  gridTemplateRows: `repeat(${drag.piece.h}, 1fr)`,
+                }}
+              >
+                {Array.from({ length: drag.piece.h }).map((_, rr) =>
+                  Array.from({ length: drag.piece.w }).map((__, cc) => {
+                    const on = drag.piece.cells.some(([dr, dc]) => dr === rr && dc === cc);
+                    return (
+                      <div
+                        key={`${rr}-${cc}`}
+                        className={on ? 'bb-drag-ghost-cell' : undefined}
+                        style={{
+                          background: on ? COLORS[(drag.piece.color - 1) % COLORS.length] : 'transparent',
+                          borderRadius: 6,
+                          opacity: on ? 0.94 : 0,
+                        }}
+                      />
+                    );
+                  })
+                )}
+              </div>
+            );
+          })()}
       </div>
     );
   }
@@ -391,11 +464,26 @@ export default function BlockBurst({ onBack, onSolved, recruitMode }) {
   return (
     <div className="bb-classic-screen" dir={isAr ? 'rtl' : 'ltr'}>
       <div className="bb-classic-stage">
-        {/* Row 1: Crown Best Score (left) + Settings Gear (right) */}
+        {/* Row 1: Back + Crown Best Score (left) + Settings Gear (right) */}
         <header className="bb-classic-top">
-          <div className="bb-crown-score" aria-label={isAr ? `أفضل ${best}` : `Best ${best}`}>
-            <Crown size={28} weight="fill" color="#FFD43B" />
-            <span>{best}</span>
+          <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
+            {onBack ? (
+              <button
+                type="button"
+                className="bb-icon-pill"
+                onClick={() => {
+                  playSfx?.('tap');
+                  onBack();
+                }}
+                aria-label={isAr ? 'رجوع' : 'Back'}
+              >
+                {isAr ? <ArrowRight size={22} weight="bold" /> : <ArrowLeft size={22} weight="bold" />}
+              </button>
+            ) : null}
+            <div className="bb-crown-score" aria-label={isAr ? `أفضل ${best}` : `Best ${best}`}>
+              <Crown size={28} weight="fill" color="#FFD43B" />
+              <span>{best}</span>
+            </div>
           </div>
 
           <button
@@ -425,7 +513,7 @@ export default function BlockBurst({ onBack, onSolved, recruitMode }) {
             </div>
           )}
 
-          <div ref={boardRef} className="bb-board bb-board--classic" style={{ touchAction: 'none' }}>
+          <div ref={boardRef} className="bb-board bb-board--classic" style={{ touchAction: 'none', direction: 'ltr' }}>
             {board.map((row, r) =>
               row.map((v, c) => {
                 let ghost = false;
@@ -532,6 +620,7 @@ export default function BlockBurst({ onBack, onSolved, recruitMode }) {
             <div
               className="bb-drag-ghost"
               style={{
+                direction: 'ltr',
                 left: drag.x - (drag.piece.w * cell) / 2,
                 top: drag.y - (drag.piece.h * cell) / 2 - cell * 0.9,
                 width: drag.piece.w * cell,

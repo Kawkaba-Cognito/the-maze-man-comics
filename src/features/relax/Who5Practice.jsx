@@ -64,7 +64,7 @@ const OPTIONS = [
   { v: 3, en: 'More than half of the time', ar: 'أكثر من نصف الوقت' },
   { v: 2, en: 'Less than half of the time', ar: 'أقل من نصف الوقت' },
   { v: 1, en: 'Some of the time', ar: 'بعض الوقت' },
-  { v: 0, en: 'At no time', ar: 'في أي وقت' },
+  { v: 0, en: 'At no time', ar: 'أبداً' },
 ];
 
 const load = () => {
@@ -184,16 +184,26 @@ export default function Who5Practice({ onBack }) {
   const shown = justScored ?? last;
   const prev = store.entries[store.entries.length - 2] || null;
 
+  const advanceTimerRef = React.useRef(null);
+  const advancingRef = React.useRef(false);
+  React.useEffect(() => () => clearTimeout(advanceTimerRef.current), []);
+
   const start = () => {
+    clearTimeout(advanceTimerRef.current);
+    advancingRef.current = false;
     playSfx?.('click');
     setAnswers({}); setIndex(0); setJustScored(null); setPhase('quiz');
   };
 
   const answer = (v) => {
+    if (advancingRef.current) return;
+    advancingRef.current = true;
     playSfx?.('click');
     const next = { ...answers, [ITEMS[index].id]: v };
     setAnswers(next);
-    setTimeout(() => {
+    clearTimeout(advanceTimerRef.current);
+    advanceTimerRef.current = setTimeout(() => {
+      advancingRef.current = false;
       if (index + 1 >= ITEMS.length) {
         const entry = { at: Date.now(), score: toScore(next) };
         const entries = [...store.entries, entry];

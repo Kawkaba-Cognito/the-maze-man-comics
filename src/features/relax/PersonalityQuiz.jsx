@@ -342,13 +342,17 @@ export default function PersonalityQuiz({ onBack }) {
     setPhase('result');
   };
 
+  const advanceTimerRef = React.useRef(null);
+  React.useEffect(() => () => clearTimeout(advanceTimerRef.current), []);
+
   const answerLikert = (val) => {
     playSfx?.('click');
     const item = ITEMS[index];
     const next = { ...answers, [item.id]: val };
     setAnswers(next);
     const nextIndex = index + 1;
-    setTimeout(() => {
+    clearTimeout(advanceTimerRef.current);
+    advanceTimerRef.current = setTimeout(() => {
       if (nextIndex >= ITEMS.length) {
         setTraits(scoreTraits(next));
         setPhase('scenario-intro');

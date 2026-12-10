@@ -298,7 +298,10 @@ export default function ModeShell({
       if (res.won) {
         setProg((p) => {
           let next;
-          const nextStars = { ...(p.stars || {}), [level]: Math.max((p.stars || {})[level] || 0, reward.stars || 1) };
+          const tierKey = isLadder ? 'lad' : (diff || 'med');
+          const starKey = isLadder ? level : `${tierKey}:${level}`;
+          const prevStar = (p.stars || {})[starKey] || 0;
+          const nextStars = { ...(p.stars || {}), [starKey]: Math.max(prevStar, reward.stars || 1) };
           if (isLadder) {
             const cur = new Set(p.lad || []); cur.add(level);
             next = { ...p, lad: [...cur], stars: nextStars };
@@ -451,7 +454,7 @@ export default function ModeShell({
   // ── Level grid (Unified 5-column 3D Beige Stage Cards across all 18 games) ──
   if (phase === 'levels') {
     const tierKey = isLadder ? 'lad' : (diff || 'med');
-    const starLookup = ladder?.stars || ((lv) => getSavedLevelStars(gameId, tierKey, lv) || (prog.stars || {})[lv] || 0);
+    const starLookup = ladder?.stars || ((lv) => getSavedLevelStars(gameId, tierKey, lv) || (prog.stars || {})[`${tierKey}:${lv}`] || (isLadder ? (prog.stars || {})[lv] : 0) || 0);
     return (
       <div className={isAtlas ? 'cx-atlas' : undefined} style={{ display: 'contents' }}>
         <PlanetPath
@@ -504,7 +507,7 @@ export default function ModeShell({
           key: 'menu',
           label: t.menu,
           variant: 'ghost',
-          onClick: goMenu,
+          onClick: workoutMode ? onBack : goMenu,
         },
       ]
       : [
@@ -542,7 +545,7 @@ export default function ModeShell({
             notes={summaryNote ? [summaryNote] : []}
             reward={result.reward}
             actions={actions}
-            onMenu={isFreeResult ? goMenu : () => { setPhase('levels'); setResult(null); }}
+            onMenu={isFreeResult ? (workoutMode ? onBack : goMenu) : () => { setPhase('levels'); setResult(null); }}
             playSfx={playSfx}
           />
         </div>

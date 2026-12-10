@@ -17,7 +17,7 @@ export default function GetToKnowGame({ onBack }) {
 
   const [phase, setPhase] = useState('setup'); // setup | handoff | card | summary
   const [deckId, setDeckId] = useState('duo');
-  const [players, setPlayers, commitPlayers] = useGroupPlayers(2, 12);
+  const [players, setPlayers, commitPlayers] = useGroupPlayers(1, 12);
   const [names, setNames] = useState(players);
   const [speakerIdx, setSpeakerIdx] = useState(0);
   const [question, setQuestion] = useState(null);
@@ -25,6 +25,8 @@ export default function GetToKnowGame({ onBack }) {
   const [answered, setAnswered] = useState(0);
 
   const deck = deckById(deckId) || DECKS[0];
+  const minP = deck.minPlayers || 2;
+  const maxP = deck.maxPlayers || 12;
   const accent = deck.accent || ACCENT;
 
   const t = useMemo(() => ({
@@ -51,17 +53,14 @@ export default function GetToKnowGame({ onBack }) {
     needPlayers: isAr ? 'أضيفوا لاعبين أكثر لهذه الفئة' : 'Add more players for this deck',
   }), [isAr]);
 
-  const clampPlayersForDeck = useCallback((list, d) => {
-    let next = [...list];
-    const min = d.minPlayers || 2;
-    const max = d.maxPlayers || 12;
-    while (next.length < min) next.push(`Player ${next.length + 1}`);
-    return next.slice(0, max);
-  }, []);
-
   useEffect(() => {
-    setPlayers((prev) => clampPlayersForDeck(prev, deck));
-  }, [deckId, deck, clampPlayersForDeck, setPlayers]);
+    setPlayers((prev) => {
+      if (prev.length >= minP) return prev;
+      const next = [...prev];
+      while (next.length < minP) next.push(`Player ${next.length + 1}`);
+      return next;
+    });
+  }, [minP, setPlayers]);
 
   const drawQuestion = useCallback((id = deckId) => {
     const d = deckById(id) || DECKS[0];
@@ -77,9 +76,9 @@ export default function GetToKnowGame({ onBack }) {
   const beginSession = () => {
     playSfx?.('click');
     const d = deckById(deckId) || DECKS[0];
-    let list = commitPlayers(players);
-    list = clampPlayersForDeck(list, d);
-    setPlayers(list);
+    const cleaned = commitPlayers(players);
+    const list = cleaned.slice(0, d.maxPlayers || 12);
+    while (list.length < (d.minPlayers || 2)) list.push(`Player ${list.length + 1}`);
     setNames(list);
     setSpeakerIdx(0);
     setAsked(0);
@@ -108,9 +107,8 @@ export default function GetToKnowGame({ onBack }) {
     accent: d.accent,
   }));
 
-  const minP = deck.minPlayers || 2;
-  const maxP = deck.maxPlayers || 12;
-  const playersOk = players.length >= minP;
+  const visiblePlayers = players.slice(0, maxP);
+  const playersOk = visiblePlayers.length >= minP;
 
   return (
     <GroupShell
@@ -134,8 +132,6 @@ export default function GetToKnowGame({ onBack }) {
               packId={deckId}
               onPick={(id) => {
                 setDeckId(id);
-                const d = deckById(id);
-                if (d) setPlayers((prev) => clampPlayersForDeck(prev, d));
               }}
               isAr={isAr}
               randomLabel=""
@@ -147,8 +143,10 @@ export default function GetToKnowGame({ onBack }) {
           <GroupPlayerSetup
             isAr={isAr}
             playSfx={playSfx}
-            players={players}
-            onPlayersChange={setPlayers}
+            players={visiblePlayers}
+            onPlayersChange={(next) => {
+              setPlayers((prev) => [...next, ...prev.slice(Math.max(next.length, maxP))]);
+            }}
             min={minP}
             max={maxP}
           />

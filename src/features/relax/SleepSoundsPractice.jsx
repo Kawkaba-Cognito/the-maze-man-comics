@@ -52,7 +52,10 @@ export default function SleepSoundsPractice({ onBack }) {
   }, [playing, track]);
 
   // Stop playback when leaving the practice.
-  useEffect(() => () => { if (audioRef.current) audioRef.current.pause(); }, []);
+  useEffect(() => {
+    const el = audioRef.current;
+    return () => { el?.pause(); };
+  }, []);
 
   const toggle = () => {
     playSfx?.('click');

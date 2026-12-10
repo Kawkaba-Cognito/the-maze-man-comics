@@ -125,16 +125,20 @@ export function TrainingMenuBar({
     <div
       className={`ct-training-menubar${hubSpaced ? ' ct-training-menubar--hub' : ''}${isPaper ? ' ct-training-menubar--paper' : ''}`}
     >
-      <TrainingChromeBtn
-        ariaLabel="Back"
-        className={isPaper ? 'ct-training-chrome-btn--paper' : ''}
-        onClick={() => {
-          playSfx?.('click');
-          onBack();
-        }}
-      >
-        <IconBack size={18} c="currentColor" />
-      </TrainingChromeBtn>
+      {onBack ? (
+        <TrainingChromeBtn
+          ariaLabel="Back"
+          className={`ct-training-chrome-btn--back${isPaper ? ' ct-training-chrome-btn--paper' : ''}`}
+          onClick={() => {
+            playSfx?.('click');
+            onBack?.();
+          }}
+        >
+          <IconBack size={18} c="currentColor" />
+        </TrainingChromeBtn>
+      ) : (
+        <div className="ct-training-chrome-spacer" aria-hidden="true" />
+      )}
       <div className="ct-training-menubar-center" role="presentation">
         {center}
       </div>
@@ -217,9 +221,10 @@ export function TrainingPlayHeader({
       {onMenu ? (
         <TrainingChromeBtn
           ariaLabel={menuAriaLabel}
+          className="ct-training-chrome-btn--back"
           onClick={() => {
             playSfx?.('click');
-            onMenu();
+            onMenu?.();
           }}
         >
           <IconBack size={18} c="currentColor" />

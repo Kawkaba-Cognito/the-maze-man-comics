@@ -438,14 +438,17 @@ export function summarizeStroop(results, session) {
     congruencyEffect,
     switchCost,
     categoriesCompleted: session.categoriesCompleted,
-    categoriesTarget: session.categoriesToComplete,
+    categoriesTarget: session.categoriesToComplete >= 1e6
+      ? (session.cfsTargetCategories ?? Math.max(1, Math.floor(Math.max(1, session.maxTrials - (session.practiceTrials || 0)) / Math.max(1, session.streakToSwitch || 4))))
+      : session.categoriesToComplete,
     trialsToFirstCategory: tfc,
     failureToMaintainSet: session.failureToMaintainSet,
   };
 }
 
 export function computeCFS(summary, spec) {
-  const ccStar = Math.max(1, spec.categoriesToComplete);
+  const rawTarget = spec.cfsTargetCategories ?? spec.categoriesToComplete;
+  const ccStar = Math.max(1, rawTarget >= 1e6 ? 8 : rawTarget);
   const E = summary.efficiency;
   const ccTerm = Math.min(1, summary.categoriesCompleted / ccStar);
   const peTerm = 1 - (summary.errors ? summary.perseverative / summary.errors : 0);
@@ -530,6 +533,7 @@ export function prepareAssessBlock(seed) {
     balancedCongruency: true,
     itiJitterMs: 350,
     categoriesToComplete: 1e9,
+    cfsTargetCategories: 11,
     ruleSequence: ['point', 'side'],
     useColor: false,
     incongruentRate: 0.5,

@@ -236,13 +236,21 @@ export function generateKakuro(size, seed) {
   }
   if (best) return buildState(size, best.board, best.across, best.down, best.givens, best.seed);
 
-  // Fallback (rare): a valid board, fully revealed so it's still well-formed.
+  // Fallback (rare): a valid board with half the white cells left empty so it never auto-wins.
   const rng = createRng(seed);
   const board = emptyBoard(size, rng);
   const filled = fillValues(board, size, rng) ?? { across: [], down: [] };
   const solution = board.map((row) => row.map((cell) => cell.value));
   const givens = {};
-  for (let r = 0; r < size; r++) for (let c = 0; c < size; c++) if (!board[r][c].block) givens[`${r},${c}`] = solution[r][c];
+  let whiteCount = 0;
+  for (let r = 0; r < size; r++) {
+    for (let c = 0; c < size; c++) {
+      if (!board[r][c].block) {
+        whiteCount += 1;
+        if (whiteCount > 1 && (r + c) % 2 === 1) givens[`${r},${c}`] = solution[r][c];
+      }
+    }
+  }
   return buildState(size, board, filled.across, filled.down, givens, seed);
 }
 

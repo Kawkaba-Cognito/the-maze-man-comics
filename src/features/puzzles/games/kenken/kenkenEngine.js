@@ -146,12 +146,38 @@ function kenkenSolutionCount(size, cages, cageMap, cap = 2, budget = 3_000_000) 
   return blown ? -1 : count;
 }
 
-/** Split one cell off a multi-cell cage into a single-cell "freebie" clue. */
+function cellsConnected(cells) {
+  if (cells.length <= 1) return true;
+  const set = new Set(cells.map(([r, c]) => `${r},${c}`));
+  const seen = new Set([`${cells[0][0]},${cells[0][1]}`]);
+  const q = [cells[0]];
+  while (q.length) {
+    const [r, c] = q.shift();
+    for (const [dr, dc] of [[-1, 0], [1, 0], [0, -1], [0, 1]]) {
+      const k = `${r + dr},${c + dc}`;
+      if (set.has(k) && !seen.has(k)) {
+        seen.add(k);
+        q.push([r + dr, c + dc]);
+      }
+    }
+  }
+  return seen.size === cells.length;
+}
+
+/** Split one cell off a multi-cell cage into a single-cell "freebie" clue without breaking connectivity. */
 function splitOneCell(cages, solution, rng) {
   const multi = cages.filter((c) => c.cells.length > 1);
   if (multi.length === 0) return false;
-  const cage = multi[Math.floor(rng() * multi.length)];
-  const [cell] = cage.cells.splice(Math.floor(rng() * cage.cells.length), 1);
+  const candidates = [];
+  for (const cage of multi) {
+    for (let i = 0; i < cage.cells.length; i += 1) {
+      const rem = cage.cells.filter((_, j) => j !== i);
+      if (cellsConnected(rem)) candidates.push({ cage, idx: i });
+    }
+  }
+  if (candidates.length === 0) return false;
+  const { cage, idx } = candidates[Math.floor(rng() * candidates.length)];
+  const [cell] = cage.cells.splice(idx, 1);
   recomputeCage(cage, solution, rng);
   cages.push({ id: cages.length, cells: [cell], op: '', target: solution[cell[0]][cell[1]] });
   return true;

@@ -73,11 +73,12 @@ const fmtNum = (n) => (Number.isInteger(n) ? n.toLocaleString('en-US') : n.toLoc
  *     you cannot take full marks.
  */
 function scoreEstimate(guess, q, verdict) {
-  const relErr = Math.abs(guess - q.truth) / Math.max(Math.abs(q.truth), 1e-9);
+  const denom = Math.abs(q.truth) > 0 ? Math.abs(q.truth) : Math.max(q.max - q.min, 1);
+  const relErr = Math.abs(guess - q.truth) / denom;
   /* Bands measured in MULTIPLES OF THE QUESTION'S OWN TOLERANCE, so a tight
      question and a loose one both pay 5 for "you got it" — the same reason the
      old formula scaled by relative error rather than by units. */
-  const tolShare = Math.max(q.tol / Math.max(Math.abs(q.truth), 1e-9), 0.01);
+  const tolShare = Math.max(q.tol / denom, 0.01);
   const k = relErr / tolShare;
   let base;
   if (verdict === 'bull' || k <= 1) base = 5;
@@ -124,6 +125,57 @@ function scoreOrder(pick, correct) {
   const perfect = pairs === total;
   const pts = perfect ? 5 : Math.min(4, Math.floor(pairs / 2));
   return { pairs, total, exact, perfect, pts };
+}
+
+function drawPreferSet(drawer, setItems, fullBank) {
+  const unseenInSet = setItems.filter((x) => !drawer.sessionSeen.has(String(x.id)));
+  if (unseenInSet.length) return drawer.draw(unseenInSet, (x) => x.id);
+  const unseenInBank = fullBank.filter((x) => !drawer.sessionSeen.has(String(x.id)));
+  if (unseenInBank.length) return drawer.draw(unseenInBank, (x) => x.id);
+  return drawer.draw(fullBank, (x) => x.id);
+}
+
+function WheelHost({ host, isAr }) {
+  return (
+    <div className={`tw-host${host.mood ? ` is-${host.mood}` : ''}`}>
+      <KawkabSprite size={54} className="tw-host-sprite" />
+      <div className="tw-bubble">
+        <b>{isAr ? 'د. كوكب · المقدّم' : 'DR KAWKAB · HOST'}</b>
+        {host.text}
+      </div>
+    </div>
+  );
+}
+
+function WheelBoard({ teams, activeIdx, which }) {
+  return (
+    <div className="tw-board">
+      {teams.map((tm, i) => (
+        <div key={tm.name + i} className={`tw-team${i === activeIdx ? ' is-turn' : ''}`} style={{ '--tw-team': tm.colour }}>
+          <div className="tw-team-name">{tm.name}</div>
+          <div className="tw-team-score">{tm.score}</div>
+          <div className="tw-team-sub">{which ? `${which} ${tm.per[which]}` : ''}</div>
+        </div>
+      ))}
+    </div>
+  );
+}
+
+function SpinningWheel({ big, flap, wRot }) {
+  return (
+    <div className="tw-wheelwrap">
+      <div className="tw-wheelbox">
+        <div key={flap} className="tw-pointer is-flap" />
+        <div className="tw-wheel-outer" style={big ? undefined : { width: 150, height: 150 }}>
+          <div className="tw-wheel" style={{ transform: `rotate(${wRot}deg)` }}>
+            {WHEEL_VALUES.map((v, i) => (
+              <div key={v} className="tw-seg" style={{ transform: `rotate(${i * 30 + 15}deg)` }}><b>{v}</b></div>
+            ))}
+          </div>
+        </div>
+      </div>
+    </div>
+  );
 }
 
 export default function TheWheelGame({ onBack }) {
@@ -226,6 +278,7 @@ export default function TheWheelGame({ onBack }) {
   const [sMsg, setSMsg] = useState({ text: '', tone: '' });
   const [sOver, setSOver] = useState(false);
   const sLock = useRef(false);
+  const sTimerRef = useRef(0);
 
   /* ── Game 3 state ── */
   const [rIdx, setRIdx] = useState(0);
@@ -234,7 +287,10 @@ export default function TheWheelGame({ onBack }) {
   const [rPick, setRPick] = useState([]);
   const [rResult, setRResult] = useState(null);
 
-  useEffect(() => () => cancelAnimationFrame(rafRef.current), []);
+  useEffect(() => () => {
+    cancelAnimationFrame(rafRef.current);
+    clearTimeout(sTimerRef.current);
+  }, []);
 
   const L = LENGTHS[lengthKey];
   /* Teams do not exist until the night starts, but the set picker has to warn
@@ -279,7 +335,7 @@ export default function TheWheelGame({ onBack }) {
     if (wStage !== 'spin') return;
     playSfx?.('click');
     setWStage('spinning');
-    const q = wheelDrawer.draw(SETS[setIdx].wheel, (x) => x.id) || wheelDrawer.draw(WHEEL_BANK, (x) => x.id);
+    const q = drawPreferSet(wheelDrawer, SETS[setIdx].wheel, WHEEL_BANK);
     const anchor = Math.random() < 0.5 ? q.low : q.high;
     setWQ(q); setWAnchor(anchor);
     say(isAr ? 'رقم بلا معنى قادم. من فضلك تعلّق به عاطفياً.'
@@ -317,10 +373,10 @@ export default function TheWheelGame({ onBack }) {
     if (wStage !== 'guess' || !wQ) return;
     playSfx?.('click');
     const q = wQ;
-    const dir = wAnchor > q.truth ? 1 : -1;
+    const dir = wAnchor >= q.truth ? 1 : -1;
     const drift = (wGuess - q.truth) * dir;
     const absErr = Math.abs(wGuess - q.truth);
-    const verdict = absErr <= q.tol ? 'bull' : drift > q.tol ? 'pulled' : 'resisted';
+    const verdict = absErr <= q.tol ? 'bull' : (wAnchor !== q.truth && drift > q.tol) ? 'pulled' : 'resisted';
     const ti = wRound % teams.length;
     const sc = scoreEstimate(wGuess, q, verdict);
     addScore(ti, sc.total, 'wheel');
@@ -352,7 +408,7 @@ export default function TheWheelGame({ onBack }) {
   const startStreak = () => { setSIdx(0); setPhase('streak'); beginRun(0); };
 
   const beginRun = (idx) => {
-    const pool = streakDrawer.draw(SETS[setIdx].streak, (p) => p.id) || streakDrawer.draw(STREAK_POOLS, (p) => p.id);
+    const pool = drawPreferSet(streakDrawer, SETS[setIdx].streak, STREAK_POOLS);
     setSRun({ pool, items: shuffle(pool.items), at: 0, pot: 0, calls: 0 });
     setSMsg({ text: isAr ? 'أعلى أم أقل؟' : 'Higher or lower?', tone: '' });
     setSOver(false);
@@ -386,7 +442,8 @@ export default function TheWheelGame({ onBack }) {
         setSMsg({ text: isAr ? `نفدت الحقائق — سُحب ${paid}` : `Facts exhausted — banked ${paid}`, tone: 'good' });
         setSOver(true);
       }
-      setTimeout(() => { sLock.current = false; }, 260);
+      clearTimeout(sTimerRef.current);
+      sTimerRef.current = setTimeout(() => { sLock.current = false; }, 260);
     } else {
       setSRun({ ...sRun, at: at + 1, pot: 0 });
       setSMsg({ text: isAr ? `✗ خطأ — ضاعت الجولة` : '✗ Wrong — the run is lost', tone: 'bad' });
@@ -420,7 +477,7 @@ export default function TheWheelGame({ onBack }) {
   const startRanked = () => { setRIdx(0); setPhase('ranked'); beginPuzzle(0); };
 
   const beginPuzzle = (idx) => {
-    const p = rankedDrawer.draw(SETS[setIdx].ranked, (x) => x.id) || rankedDrawer.draw(RANKED_PUZZLES, (x) => x.id);
+    const p = drawPreferSet(rankedDrawer, SETS[setIdx].ranked, RANKED_PUZZLES);
     setRPuzzle(p); setRCards(shuffle(p.items)); setRPick([]); setRResult(null);
     const tm = teams[idx % teams.length];
     say(isAr ? `${tm.name}: خمس بطاقات، عشرة أزواج. اضغط بطاقة مختارة لإلغائها.`
@@ -459,44 +516,6 @@ export default function TheWheelGame({ onBack }) {
     if (n >= schedule.ranked) { setGameIdx(3); setPhase('final'); say(isAr ? 'انتهت البطولة. أطالب بالتصفيق.' : 'The championship is complete. I demand applause.', 'cheer'); return; }
     setRIdx(n); beginPuzzle(n);
   };
-
-  /* ── Shared bits of UI ─────────────────────────────────────────────────── */
-  const Host = () => (
-    <div className={`tw-host${host.mood ? ` is-${host.mood}` : ''}`}>
-      <KawkabSprite size={54} className="tw-host-sprite" />
-      <div className="tw-bubble">
-        <b>{isAr ? 'د. كوكب · المقدّم' : 'DR KAWKAB · HOST'}</b>
-        {host.text}
-      </div>
-    </div>
-  );
-
-  const Board = ({ activeIdx, which }) => (
-    <div className="tw-board">
-      {teams.map((tm, i) => (
-        <div key={tm.name + i} className={`tw-team${i === activeIdx ? ' is-turn' : ''}`} style={{ '--tw-team': tm.colour }}>
-          <div className="tw-team-name">{tm.name}</div>
-          <div className="tw-team-score">{tm.score}</div>
-          <div className="tw-team-sub">{which ? `${which} ${tm.per[which]}` : ''}</div>
-        </div>
-      ))}
-    </div>
-  );
-
-  const Wheel = ({ big }) => (
-    <div className="tw-wheelwrap">
-      <div className="tw-wheelbox">
-        <div key={flap} className="tw-pointer is-flap" />
-        <div className="tw-wheel-outer" style={big ? undefined : { width: 150, height: 150 }}>
-          <div className="tw-wheel" style={{ transform: `rotate(${wRot}deg)` }}>
-            {WHEEL_VALUES.map((v, i) => (
-              <div key={v} className="tw-seg" style={{ transform: `rotate(${i * 30 + 15}deg)` }}><b>{v}</b></div>
-            ))}
-          </div>
-        </div>
-      </div>
-    </div>
-  );
 
   /* ── Screens ───────────────────────────────────────────────────────────── */
   let body = null;
@@ -577,7 +596,7 @@ export default function TheWheelGame({ onBack }) {
     const ordered = [...teams].sort((a, b) => b.score - a.score);
     body = (
       <>
-        <Host />
+        <WheelHost host={host} isAr={isAr} />
         <div className="gc-label">{t.matchCard}</div>
         <div className="tw-board">
           {ordered.map((tm, i) => (
@@ -615,9 +634,9 @@ export default function TheWheelGame({ onBack }) {
     const ti = wRound % teams.length;
     body = (
       <>
-        <Board activeIdx={ti} which="wheel" />
-        <Host />
-        <Wheel big={wStage === 'spin' || wStage === 'spinning'} />
+        <WheelBoard teams={teams} activeIdx={ti} which="wheel" />
+        <WheelHost host={host} isAr={isAr} />
+        <SpinningWheel big={wStage === 'spin' || wStage === 'spinning'} flap={flap} wRot={wRot} />
         <div className="tw-said">
           {wAnchor == null ? t.spinFirst : <>{t.said}<b>{wAnchor}</b></>}
         </div>
@@ -630,13 +649,15 @@ export default function TheWheelGame({ onBack }) {
         {wStage === 'guess' && wQ ? (
           <>
             <div className="tw-bigval">{wGuess}<small>{wQ.unit}</small></div>
-            <input
-              className="tw-slider" type="range"
-              min={wQ.min} max={wQ.max} step={wQ.dec ? 0.1 : 1} value={wGuess}
-              onChange={(e) => setWGuess(Number(e.target.value))}
-              aria-label={wQ.q}
-            />
-            <div className="tw-caps"><span>{wQ.min}</span><span>{wQ.max}</span></div>
+            <div dir="ltr" style={{ width: '100%', maxWidth: 420, alignSelf: 'center' }}>
+              <input
+                className="tw-slider" type="range"
+                min={wQ.min} max={wQ.max} step={wQ.dec ? 0.1 : 1} value={wGuess}
+                onChange={(e) => setWGuess(Number(e.target.value))}
+                aria-label={wQ.q}
+              />
+              <div className="tw-caps"><span>{wQ.min}</span><span>{wQ.max}</span></div>
+            </div>
             <button type="button" className="gc-btn" onClick={lockEstimate}>{t.lock}</button>
           </>
         ) : null}
@@ -659,7 +680,9 @@ export default function TheWheelGame({ onBack }) {
                 anchor-proof bonus and a streak bonus, then a total — six
                 figures to explain a single round at a party. */}
             <div className="tw-points">
-              {isAr ? 'خطأ نسبي' : 'Off by'} {wResult.relErr.toFixed(1)}%
+              {wQ.truth === 0
+                ? `${isAr ? 'الفرق' : 'Off by'} ${fmtNum(Math.abs(wGuess - wQ.truth))}${wQ.unit}`
+                : `${isAr ? 'خطأ نسبي' : 'Off by'} ${wResult.relErr.toFixed(1)}%`}
               {wResult.pulled ? ` · ${isAr ? 'جذبك الرقم −1' : 'anchored −1'}` : ''}
               {' → '}<b>{teams[ti].name} +{wResult.total}/5</b>
             </div>
@@ -679,8 +702,8 @@ export default function TheWheelGame({ onBack }) {
     const worth = runWorth(sRun.calls + 1);
     body = (
       <>
-        <Board activeIdx={ti} which="streak" />
-        <Host />
+        <WheelBoard teams={teams} activeIdx={ti} which="streak" />
+        <WheelHost host={host} isAr={isAr} />
         <div className="gc-label">{isAr ? sRun.pool.titleAr : sRun.pool.title}</div>
         <div className="tw-runbar">
           <div className="tw-runstat"><span>{t.run}</span><b>{Math.floor(sIdx / teams.length) + 1}/{L.streak}</b></div>
@@ -730,8 +753,8 @@ export default function TheWheelGame({ onBack }) {
     const ti = rIdx % teams.length;
     body = (
       <>
-        <Board activeIdx={ti} which="ranked" />
-        <Host />
+        <WheelBoard teams={teams} activeIdx={ti} which="ranked" />
+        <WheelHost host={host} isAr={isAr} />
         <div className="gc-question">{isAr ? rPuzzle.promptAr : rPuzzle.prompt}</div>
         {!rResult ? (
           <>
@@ -774,7 +797,7 @@ export default function TheWheelGame({ onBack }) {
               {rResult.pairs}/{rResult.total} {isAr ? 'أزواج صحيحة' : 'pairs right'}{rResult.perfect ? ` · ${isAr ? 'ترتيب مثالي' : 'perfect line'}` : ''} → <b>{teams[ti].name} +{rResult.pts}/5</b>
             </div>
             <button type="button" className="gc-btn" onClick={nextPuzzle}>
-              {rIdx === schedule.ranked - 1 ? t.matchCard : t.next}
+              {rIdx === schedule.ranked - 1 ? t.seeFinal : t.next}
             </button>
           </>
         )}
@@ -788,7 +811,7 @@ export default function TheWheelGame({ onBack }) {
     const winners = ordered.filter((x) => x.score === top);
     body = (
       <>
-        <Host />
+        <WheelHost host={host} isAr={isAr} />
         <div className="gc-hero">{winners.length === 1 ? ordered[0].name : t.tie}</div>
         <div className="gc-tagline">{winners.length === 1 ? t.champion : ''}</div>
         {ordered.map((tm, i) => (

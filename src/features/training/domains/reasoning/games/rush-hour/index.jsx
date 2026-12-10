@@ -370,7 +370,13 @@ export default function RushHourGame({ onBack, workoutMode = false, cosmosAutoPl
     keep: t.keep,
   };
 
+  const freeEndedRef = useRef(false);
+  const winTimerRef = useRef(0);
+
   const endFreeRun = useCallback(() => {
+    if (freeEndedRef.current) return;
+    freeEndedRef.current = true;
+    clearTimeout(winTimerRef.current);
     // Quit-to-menu also lands here: a free run banks whatever it reached.
     trialLogRef.current?.finish({
       roundsWon: freeRoundsWonRef.current,
@@ -399,6 +405,7 @@ export default function RushHourGame({ onBack, workoutMode = false, cosmosAutoPl
   }, [awardFreeRun]);
 
   const confirmRhQuit = useCallback(() => {
+    clearTimeout(winTimerRef.current);
     setQuitOpen(false);
     setPauseOpen(false);
     setWon(false);
@@ -685,7 +692,6 @@ export default function RushHourGame({ onBack, workoutMode = false, cosmosAutoPl
       if (wonRef.current || assessEndedRef.current || !assessStartRef.current) return;
       if (assessWarmupRef.current) {
         if (Date.now() - assessStartRef.current >= RH_ASSESS_WARMUP_SEC * 1000) {
-          clearInterval(id);
           assessWarmupRef.current = false;
           setAssessWarmup(false);
           loadAssessPuzzle(0);
@@ -693,7 +699,6 @@ export default function RushHourGame({ onBack, workoutMode = false, cosmosAutoPl
         return;
       }
       if (Date.now() - assessStartRef.current >= RH_ASSESS_CAP_SEC * 1000) {
-        clearInterval(id);
         assessScoresRef.current.push(RH_ASSESS_TIMEOUT_SCORE);
         trialLogRef.current?.trial({ ok: false, timeout: true, moves: movesRef.current, puzzle: assessPuzzleIdxRef.current + 1 });
         const nextIdx = assessPuzzleIdxRef.current + 1;
@@ -702,6 +707,7 @@ export default function RushHourGame({ onBack, workoutMode = false, cosmosAutoPl
           loadAssessPuzzle(nextIdx);
           return;
         }
+        clearInterval(id);
         assessEndedRef.current = true;
         finishAssessment(isAr ? 'انتهى الوقت' : 'time out');
       }
@@ -735,6 +741,7 @@ export default function RushHourGame({ onBack, workoutMode = false, cosmosAutoPl
     }
   }, [levelDef, phase, playMode, chalIdx, chalRoundIdx, chalFrozenDef]);
 
+  const hasLevelDef = Boolean(levelDef);
   useEffect(() => {
     const measure = () => {
       // MEASURE the slot, do not estimate it. This was a hardcoded 'chrome = 240'
@@ -777,7 +784,7 @@ export default function RushHourGame({ onBack, workoutMode = false, cosmosAutoPl
       window.removeEventListener('resize', measure);
       ro?.disconnect();
     };
-  }, [grid]);
+  }, [grid, phase, hasLevelDef]);
 
   const boardPx = cellSize * grid;
   const selectedPiece = pieces.find((piece) => piece.id === selectedPieceId) ?? null;
@@ -1003,6 +1010,7 @@ export default function RushHourGame({ onBack, workoutMode = false, cosmosAutoPl
   }, [levelDef, playMode]);
 
   const startFreeRun = useCallback(() => {
+    freeEndedRef.current = false;
     trialLogRef.current?.discard();
     trialLogRef.current = createTrialLog({ game: 'rush-hour', mode: 'free' });
     freeTimerEndedRef.current = false;
@@ -1068,7 +1076,9 @@ export default function RushHourGame({ onBack, workoutMode = false, cosmosAutoPl
     const planMs = firstMoveAtRef.current
       ? Math.round(firstMoveAtRef.current - puzzleStartRef.current)
       : null;
-    setTimeout(() => {
+    clearTimeout(winTimerRef.current);
+    winTimerRef.current = setTimeout(() => {
+      if (!wonRef.current) return;
       playSfx('win');
       setWon(true);
       // One puzzle = one trial; rt = solve time, plan = first-move latency.
@@ -1130,7 +1140,7 @@ export default function RushHourGame({ onBack, workoutMode = false, cosmosAutoPl
 
   const handleDown = useCallback(
     (e, pid) => {
-      if (wonRef.current || phase !== 'play' || pauseOpen || quitOpen) return;
+      if (wonRef.current || phase !== 'play' || pauseOpen || quitOpen || dragRef.current) return;
       if (playMode === 'challenge' && chalTurnOpen) return;
       e.preventDefault();
       setSelectedPieceId(pid);
@@ -1275,13 +1285,15 @@ export default function RushHourGame({ onBack, workoutMode = false, cosmosAutoPl
       }
     }, 1000);
     return () => clearInterval(id);
-  }, [phase, playMode, pauseOpen, quitOpen, endFreeRun]);
+  }, [phase, playMode, pauseOpen, quitOpen, coachOpen, endFreeRun]);
+
+  useEffect(() => () => clearTimeout(winTimerRef.current), []);
 
   const exitTop = exitRow * cellSize;
   const exitBot = (exitRow + 1) * cellSize;
 
   const stars =
-    moves <= parMoves ? 3 : moves <= parMoves + 2 ? 2 : 1;
+    moves <= parMoves ? 3 : moves <= parMoves + 3 ? 2 : 1;
 
   /* ─── Assessment intro ─── */
   if (phase === 'assessStart') {
@@ -1903,8 +1915,7 @@ export default function RushHourGame({ onBack, workoutMode = false, cosmosAutoPl
                     <div
                       style={{
                         position: 'absolute',
-                        right: isAr ? 'auto' : -2,
-                        left: isAr ? -2 : 'auto',
+                        right: -2,
                         top: '50%',
                         transform: 'translateY(-50%)',
                         fontSize: 14,
@@ -2122,19 +2133,6 @@ export default function RushHourGame({ onBack, workoutMode = false, cosmosAutoPl
                         playSfx('click');
                         setWon(false);
                         wonRef.current = false;
-                        resetRound();
-                      }}
-                    >
-                      {t.playAgain}
-                    </button>
-                    <button
-                      type="button"
-                      className="ct-fq-btn ct-fq-btn-ghost"
-                      style={{ flex: 1 }}
-                      onClick={() => {
-                        playSfx('click');
-                        setWon(false);
-                        wonRef.current = false;
                         setChalFrozenDef(null);
                         setChalTurnOpen(false);
                         setPhase('chal');
@@ -2181,17 +2179,19 @@ export default function RushHourGame({ onBack, workoutMode = false, cosmosAutoPl
                     </button>
                   )}
                   <div style={{ display: 'flex', gap: 10 }}>
-                    <button
-                      type="button"
-                      className="ct-fq-btn ct-fq-btn-ghost"
-                      style={{ flex: 1 }}
-                      onClick={() => {
-                        playSfx('click');
-                        resetRound();
-                      }}
-                    >
-                      {t.playAgain}
-                    </button>
+                    {playMode === 'levels' && (
+                      <button
+                        type="button"
+                        className="ct-fq-btn ct-fq-btn-ghost"
+                        style={{ flex: 1 }}
+                        onClick={() => {
+                          playSfx('click');
+                          resetRound();
+                        }}
+                      >
+                        {t.playAgain}
+                      </button>
+                    )}
                     <button
                       type="button"
                       className="ct-fq-btn ct-fq-btn-ghost"

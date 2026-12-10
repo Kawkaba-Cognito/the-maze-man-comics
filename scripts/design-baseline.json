@@ -1,6 +1,6 @@
 {
   "rules": {
-    "raw-colour": 687,
+    "raw-colour": 686,
     "stacked-backdrops": 2,
     "conditional-background": 1
   },
@@ -32,8 +32,11 @@
     "src/features/training/domains/flexibility/games/mirror-world/DuolingoMirrorWorld.jsx": {
       "raw-colour": 14
     },
+    "src/features/training/domains/flexibility/games/sort-shift/sortShift.css": {
+      "raw-colour": 1
+    },
     "src/features/training/domains/flexibility/games/spatial-stroop/index.jsx": {
-      "raw-colour": 11
+      "raw-colour": 9
     },
     "src/features/training/domains/flexibility/games/spatial-stroop/SpatialStroop3DBoard.jsx": {
       "raw-colour": 2
@@ -84,13 +87,13 @@
       "raw-colour": 4
     },
     "src/features/training/domains/reasoning/games/detective/index.jsx": {
-      "raw-colour": 4
+      "raw-colour": 3
     },
     "src/features/training/domains/reasoning/games/gatekeeper/DuolingoGatekeeper.jsx": {
       "raw-colour": 1
     },
     "src/features/training/domains/reasoning/games/gatekeeper/gatekeeper.css": {
-      "raw-colour": 14
+      "raw-colour": 15
     },
     "src/features/training/domains/reasoning/games/raven-matrices/index.jsx": {
       "raw-colour": 1

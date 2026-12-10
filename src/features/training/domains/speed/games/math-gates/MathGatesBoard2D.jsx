@@ -238,7 +238,7 @@ export default function MathGatesBoard2D({
       const eq = s.gate.eq;
       s.gatesPlayed += 1;
       const ok = s.lane === eq.correctLane;
-      trialLogRef.current?.recordTrial({
+      trialLogRef.current?.trial({
         trialNumber: s.gatesPlayed,
         correct: ok,
         item: `${eq.text} = ${eq.answer}`,

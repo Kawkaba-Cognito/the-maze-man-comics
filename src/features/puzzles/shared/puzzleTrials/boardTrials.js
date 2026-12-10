@@ -9,7 +9,7 @@ const SEED = 8000;
 
 function isNonogramSolved(state) {
   if (!state?.player) return false;
-  const filled = state.player.every((row) => row.every((v) => v === 1 || v === -1));
+  const filled = state.player.every((row) => row.every((v) => v === 0 || v === 1 || v === 2));
   return filled && nonogramLineCluesMatch(state);
 }
 

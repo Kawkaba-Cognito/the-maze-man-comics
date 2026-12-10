@@ -40,25 +40,25 @@ const VoidRunnerLazy = lazyWithRetry(
 const CATEGORY_META = {
   numbers: {
     color: '#22C8FF',
-    softBg: '#1D2D5E',
+    softBg: '#F4E9D6',
     art: 'Assets/brand/clay-2026/puzzle-numbers.webp',
     Icon: Hash,
   },
   logic: {
     color: '#2CE66B',
-    softBg: '#1D2D5E',
+    softBg: '#F4E9D6',
     art: 'Assets/brand/clay-2026/puzzle-logic.webp',
     Icon: PuzzlePiece,
   },
   spatial: {
     color: '#FFB81C',
-    softBg: '#1D2D5E',
+    softBg: '#F4E9D6',
     art: 'Assets/brand/clay-2026/puzzle-spatial.webp',
     Icon: Cube,
   },
   group: {
     color: '#FF4A5B',
-    softBg: '#1D2D5E',
+    softBg: '#F4E9D6',
     art: 'Assets/brand/clay-2026/puzzle-group.webp',
     Icon: UsersThree,
   },
@@ -96,15 +96,15 @@ function GameLoading({ isAr }) {
         flexDirection: 'column',
         alignItems: 'center',
         justifyContent: 'center',
-        background: '#243D80',
-        color: '#FFFFFF',
+        background: '#FAF4E8',
+        color: '#2B2118',
         fontFamily: "'Fredoka', 'Nunito', 'Cairo', system-ui, sans-serif",
         fontSize: 17,
         fontWeight: 700,
         gap: 10,
       }}
     >
-      <PuzzlePiece size={34} weight="duotone" color="#FFD43B" aria-hidden="true" />
+      <PuzzlePiece size={34} weight="duotone" color="#D97706" aria-hidden="true" />
       <span>{isAr ? 'جارِ التحميل…' : 'Loading…'}</span>
     </div>
   );
@@ -124,10 +124,14 @@ export default function PuzzlesScreen() {
   const [category, setCategory] = useState(null);
   const [voidRunnerOpen, setVoidRunnerOpen] = useState(false);
 
+  const activePuzzle = activeGame ? getPuzzle(activeGame) : null;
+  const GameView = activeGame ? getLazyPuzzle(activeGame) : null;
+  const NavArrow = isAr ? ArrowLeft : ArrowRight;
+
   useEffect(() => {
-    setImmersive('puzzles', !!activeGame || !!category || voidRunnerOpen);
+    setImmersive('puzzles', (!!activeGame && !!GameView) || !!category || voidRunnerOpen);
     return () => setImmersive('puzzles', false);
-  }, [activeGame, category, voidRunnerOpen, setImmersive]);
+  }, [activeGame, GameView, category, voidRunnerOpen, setImmersive]);
 
   const activeCategory = useMemo(
     () => PUZZLE_CATEGORIES.find((item) => item.id === category) || null,
@@ -137,13 +141,14 @@ export default function PuzzlesScreen() {
     () => (category ? puzzlesInCategory(category) : []),
     [category],
   );
-  const activePuzzle = activeGame ? getPuzzle(activeGame) : null;
-  const GameView = activeGame ? getLazyPuzzle(activeGame) : null;
-  const NavArrow = isAr ? ArrowLeft : ArrowRight;
+  const totalPuzzlesCount = useMemo(
+    () => PUZZLE_CATEGORIES.reduce((sum, c) => sum + puzzlesInCategory(c.id).length, 0),
+    [],
+  );
 
   if (voidRunnerOpen) {
     return (
-      <div className="pz-studio-game pz-theme-spatial pz-studio-game--void">
+      <div className="pz-studio-game pz-theme-spatial pz-studio-game--void" dir={isAr ? 'rtl' : 'ltr'}>
         <Suspense fallback={<GameLoading isAr={isAr} />}>
           <VoidRunnerLazy onBack={() => setVoidRunnerOpen(false)} />
         </Suspense>
@@ -262,7 +267,7 @@ export default function PuzzlesScreen() {
         <section className="lum-catalog-header">
           <div className="lum-top-copy">
             <span className="lum-date-label">
-              {isAr ? 'استوديو الألغاز · ١٩ لغزاً' : 'MIND STUDIO · 19 PUZZLES'}
+              {isAr ? `استوديو الألغاز · ${totalPuzzlesCount} لغزاً` : `MIND STUDIO · ${totalPuzzlesCount} PUZZLES`}
             </span>
             <h1 className="lum-screen-title">
               {isAr ? 'الألغاز والتحديات' : 'Puzzles'}

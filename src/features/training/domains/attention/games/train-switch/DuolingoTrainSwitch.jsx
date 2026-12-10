@@ -267,8 +267,8 @@ export default function DuolingoTrainSwitch({ onBack }) {
   const startY = 30;
 
   // Dynamic coordinates based on level mode
-  let switchNodes = [];
-  let trackPaths = [];
+  let switchNodes;
+  let trackPaths;
 
   if (levelCfg.baysCount === 2) {
     // 1 Switch at (220, 130)

@@ -478,6 +478,7 @@
 .ct-puzzle-grid--sudoku,
 .ct-puzzle-grid--kenken,
 .ct-puzzle-grid--kakuro {
+  direction: ltr;
   gap: 2px;
   width: min(94vw, 380px);
 }
@@ -546,6 +547,7 @@
 }
 
 .ct-puzzle-numberpad {
+  direction: ltr;
   display: grid;
   grid-template-columns: repeat(5, minmax(0, 1fr));
   gap: 7px;
@@ -575,7 +577,7 @@
 }
 
 .ct-puzzle-numkey--clear {
-  grid-column: span 2;
+  grid-column: span 1;
   background: linear-gradient(180deg, #fff7f7 0%, #f3dede 100%);
   color: #8b2020;
 }
@@ -611,11 +613,6 @@
   letter-spacing: -0.02em;
   text-shadow: 0 1px 0 rgba(255, 250, 245, 0.9);
   pointer-events: none;
-}
-
-[dir='rtl'] .ct-puzzle-cage-label {
-  left: auto;
-  right: 3px;
 }
 
 /* Conflict feedback reads stronger on the flat KenKen board */
@@ -752,16 +749,9 @@
   line-height: 1;
 }
 
-[dir='rtl'] .ct-nonogram-clue--row {
-  flex-direction: row-reverse;
-  justify-content: flex-start;
-  padding-right: 0;
-  padding-left: 3px;
-}
-
 /* Same dark-board treatment as Sudoku */
 .ct-puzzle-grid--nonogram {
-  width: var(--nono-grid-w);
+  width: var(--nono-grid-w) !important;
   aspect-ratio: 1;
   flex-shrink: 0;
   padding: 3px;
@@ -1198,6 +1188,7 @@
 /* ═══════════════════════ CROWNS ═══════════════════════ */
 .ct-crowns-wrap { display: flex; justify-content: center; margin: 6px 0 10px; }
 .ct-crowns-grid {
+  direction: ltr;
   display: grid; width: min(92vw, 430px); aspect-ratio: 1;
   border: 2.5px solid #1a1208; box-sizing: border-box; background: #1a1208;
   border-radius: 6px; overflow: hidden;

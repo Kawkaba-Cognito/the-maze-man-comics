@@ -3,7 +3,7 @@
   "updated": "2026-11-18",
   "rules": {
     "innerhtml-interpolated": 5,
-    "innerhtml-user-input": 2
+    "innerhtml-user-input": 0
   },
   "csp": {
     "default-src": [

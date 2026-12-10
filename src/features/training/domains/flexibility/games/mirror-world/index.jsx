@@ -2,6 +2,7 @@ import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { useApp } from '../../../../../../context/AppContext';
 import ModeShell from '../../../../shared/ModeShell';
 import { STR_COMMON } from '../../../../shared/trainingStrings';
+import { makeRng } from '../../../../shared/rng';
 import { createTrialLog } from '../../../../shared/trialLog';
 import { TrainingPauseModal, TrainingPlayHeader } from '../../../../shared/TrainingChrome';
 import {
@@ -94,7 +95,7 @@ const UI = {
 };
 
 function MirrorEngine({
-  mode, level, attempt, onResult, onExit, isAr, playSfx, awardFreeRun, coach,
+  mode, level, seed, attempt, onResult, onExit, isAr, playSfx, awardFreeRun, coach,
 }) {
   /*
    * The live-board coach (COACH-PLAN.md Phase 3). Survival only. Nothing needs
@@ -131,7 +132,10 @@ function MirrorEngine({
   const targetRef = useRef(null);
   const pathRef = useRef([]);
   const draggingRef = useRef(false);
+  const dragPidRef = useRef(null);
   const liveRef = useRef(false);
+  const landTimerRef = useRef(0);
+  const rngRef = useRef(makeRng((seed ?? 1) >>> 0));
   const trialLogRef = useRef(null);
   const ppRoundRef = useRef(0);
   const ppScoreRef = useRef(0);
@@ -150,7 +154,10 @@ function MirrorEngine({
       mode: mode === 'free' ? 'free' : mode === 'passplay' ? 'challenge' : 'level',
       meta: { lv: level },
     });
-    return () => { trialLogRef.current?.discard?.(); };
+    return () => {
+      clearTimeout(landTimerRef.current);
+      trialLogRef.current?.discard?.();
+    };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
@@ -222,12 +229,13 @@ function MirrorEngine({
 
   const nextTarget = useCallback(() => {
     const angles = targetAngles(block?.targets || 8);
-    const a = (angles[Math.floor(Math.random() * angles.length)] * Math.PI) / 180;
+    const a = (angles[Math.floor(rngRef.current() * angles.length)] * Math.PI) / 180;
     targetRef.current = { a, deg: (a * 180) / Math.PI, x: CX + Math.cos(a) * R, y: CY + Math.sin(a) * R };
     setTargetDeg(Math.round(targetRef.current.deg));
     pathRef.current = [];
     liveRef.current = true;
     draggingRef.current = false;
+    dragPidRef.current = null;
     draw(null);
   }, [block, draw]);
 
@@ -244,17 +252,18 @@ function MirrorEngine({
   };
 
   const onDown = (ev) => {
-    if (!liveRef.current || paused) return;
+    if (!liveRef.current || paused || draggingRef.current) return;
     ev.preventDefault();
     const p = pos(ev);
     if (Math.hypot(p.x - CX, p.y - CY) > HOME_R) return;   // must start from home
     ev.currentTarget.setPointerCapture?.(ev.pointerId);
     draggingRef.current = true;
+    dragPidRef.current = ev.pointerId;
     pathRef.current = [{ x: CX, y: CY }];
   };
 
   const onMove = (ev) => {
-    if (!liveRef.current || !draggingRef.current) return;
+    if (!liveRef.current || !draggingRef.current || paused || ev.pointerId !== dragPidRef.current) return;
     const p = pos(ev);
     const v = perturb(p.x - CX, p.y - CY, block, reachIdx);
     const cursor = { x: CX + v.x, y: CY + v.y };
@@ -263,9 +272,20 @@ function MirrorEngine({
     if (Math.hypot(v.x, v.y) >= R) land(cursor);
   };
 
+  const onRelease = (ev) => {
+    if (!draggingRef.current || (ev?.pointerId != null && ev.pointerId !== dragPidRef.current)) return;
+    draggingRef.current = false;
+    dragPidRef.current = null;
+    if (liveRef.current) {
+      pathRef.current = [];
+      draw(null);
+    }
+  };
+
   const land = (cursor) => {
     liveRef.current = false;
     draggingRef.current = false;
+    dragPidRef.current = null;
     const seen = (Math.atan2(cursor.y - CY, cursor.x - CX) * 180) / Math.PI;
     const err = angularError(seen, targetRef.current.deg);
     reachesRef.current.push({ role: block.role, err });
@@ -282,7 +302,8 @@ function MirrorEngine({
       ctx.beginPath(); ctx.arc(cursor.x, cursor.y, 11, 0, Math.PI * 2); ctx.stroke();
     }
 
-    setTimeout(() => {
+    clearTimeout(landTimerRef.current);
+    landTimerRef.current = setTimeout(() => {
       const nextReach = reachIdx + 1;
       if (nextReach >= block.reaches) {
         const nb = blockIdx + 1;
@@ -312,9 +333,9 @@ function MirrorEngine({
   const finishRun = () => {
     const sum = summarise(reachesRef.current, blocks);
     const won = levelPassed(sum);
-    trialLogRef.current?.finish?.({ result: sum });
 
     if (mode === 'levels') {
+      trialLogRef.current?.finish?.({ result: sum });
       onResult?.({ won, score: sum.hits, summary: won ? t.afterNote : t.failWhy });
       return;
     }
@@ -322,6 +343,7 @@ function MirrorEngine({
       ppScoreRef.current += sum.hits;
       ppRoundRef.current += 1;
       if (ppRoundRef.current >= (attempt?.trials || 1)) {
+        trialLogRef.current?.finish?.({ result: sum });
         onResult?.({ score: ppScoreRef.current });
         return;
       }
@@ -336,6 +358,7 @@ function MirrorEngine({
       setBlockIdx(0); setReachIdx(0); setStep('block');
       return;
     }
+    trialLogRef.current?.finish?.({ result: sum });
     awardFreeRun?.('mirror-world', stage);
     setOver(sum);
     setStep('over');
@@ -392,8 +415,8 @@ function MirrorEngine({
               data-coach="pad"
               onPointerDown={onDown}
               onPointerMove={onMove}
-              onPointerUp={() => { draggingRef.current = false; }}
-              onPointerCancel={() => { draggingRef.current = false; }}
+              onPointerUp={onRelease}
+              onPointerCancel={onRelease}
               aria-hidden="true"
             />
             <p className="ct-visually-hidden" aria-live="polite">
@@ -401,7 +424,7 @@ function MirrorEngine({
             </p>
             <div className="ct-mw-direction-wrap">
               <span className="ct-mw-direction-hint">{t.directionHint}</span>
-              <div className="ct-mw-direction-pad" role="group" aria-label={t.directionHint}>
+              <div className="ct-mw-direction-pad" dir="ltr" role="group" aria-label={t.directionHint}>
                 {aimAngles().map((deg) => (
                   <button
                     key={deg}
@@ -427,7 +450,13 @@ function MirrorEngine({
               <button type="button" className="ct-training-btn ct-training-btn--pri"
                 onClick={() => {
                   playSfx?.('click');
+                  clearTimeout(landTimerRef.current);
                   reachesRef.current = [];
+                  trialLogRef.current = createTrialLog({
+                    game: 'mirror-world',
+                    mode: 'free',
+                    meta: { lv: level },
+                  });
                   setStage(0); setBlockIdx(0); setReachIdx(0); setOver(null); setStep('block');
                 }}
               >
@@ -446,7 +475,12 @@ function MirrorEngine({
         showRestart={false}
         labels={{ paused: t.paused, resume: t.resume, quitMenu: t.quitMenu }}
         onResume={() => { setPaused(false); playSfx?.('click'); }}
-        onQuitMenu={() => { playSfx?.('click'); onExit?.(); }}
+        onQuitMenu={() => {
+          clearTimeout(landTimerRef.current);
+          playSfx?.('click');
+          if (mode === 'free' && stage > 0) awardFreeRun?.('mirror-world', stage);
+          onExit?.();
+        }}
       />
     </div>
   );
@@ -481,7 +515,7 @@ export default function MirrorWorldGame({ onBack, workoutMode = false }) {
       onBack={onBack}
       workoutMode={workoutMode}
       renderEngine={(p) => (
-        <MirrorEngine {...p} isAr={isAr} playSfx={playSfx} awardFreeRun={awardFreeRun} />
+        <MirrorEngine key={`${p.mode}-${p.level ?? 'f'}-${p.seed ?? 0}`} {...p} isAr={isAr} playSfx={playSfx} awardFreeRun={awardFreeRun} />
       )}
     />
   );

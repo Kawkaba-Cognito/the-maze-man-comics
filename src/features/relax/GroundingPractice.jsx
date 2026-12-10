@@ -106,22 +106,26 @@ export default function GroundingPractice({ onBack }) {
     setPhase('result');
   }, [before, playSfx]);
 
+  const stepTimerRef = React.useRef(null);
+  React.useEffect(() => () => clearTimeout(stepTimerRef.current), []);
+
   const tapPip = useCallback(() => {
     playSfx?.('click');
-    setFilled((f) => {
-      const nf = f + 1;
-      const step = STEPS[idx];
-      if (nf >= step.n) {
-        setTimeout(() => {
-          if (idx + 1 >= STEPS.length) setPhase('after');
-          else startStep(idx + 1);
-        }, 450);
-      }
-      return nf;
-    });
-  }, [idx, playSfx, startStep]);
+    const step = STEPS[idx];
+    const nf = filled + 1;
+    if (nf > step.n) return;
+    setFilled(nf);
+    if (nf >= step.n) {
+      clearTimeout(stepTimerRef.current);
+      stepTimerRef.current = setTimeout(() => {
+        if (idx + 1 >= STEPS.length) setPhase('after');
+        else startStep(idx + 1);
+      }, 450);
+    }
+  }, [filled, idx, playSfx, startStep]);
 
   const restart = useCallback(() => {
+    clearTimeout(stepTimerRef.current);
     playSfx?.('click');
     setBefore(null); setAfter(null); setIdx(0); setFilled(0);
     setPhase('before');

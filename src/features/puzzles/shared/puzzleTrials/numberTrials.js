@@ -28,7 +28,7 @@ const kenken = {
           { gate: 'next', text: 'املأ ١–٣ في كل صف وعمود دون تكرار.' },
           { gate: 'next', text: 'الأقفاص السميكة لها هدف وعملية — يجب أن تتحقق.' },
           { gate: 'select', r: 0, c: 2, text: 'اضغط الخلية الفارغة في الصف العلوي.' },
-          { gate: 'setCell', r: 0, c: 2, value: 3, text: 'اختر ٣ من لوحة الأرقام.' },
+          { gate: 'setCell', r: 0, c: 2, value: 1, text: 'اختر ١ من لوحة الأرقام.' },
           { gate: 'next', text: 'استمر — احترم الأقفاص وعدم التكرار في الصفوف والأعمدة.' },
           { gate: 'solved', text: 'أكمل بقية اللغز — طبّق كل القواعد.' },
         ]
@@ -37,7 +37,7 @@ const kenken = {
           { gate: 'next', text: 'Fill 1–3 in each row and column with no repeats.' },
           { gate: 'next', text: 'Thick cages have a target and operation — they must be satisfied.' },
           { gate: 'select', r: 0, c: 2, text: 'Tap the empty cell in the top row.' },
-          { gate: 'setCell', r: 0, c: 2, value: 3, text: 'Pick 3 from the number pad.' },
+          { gate: 'setCell', r: 0, c: 2, value: 1, text: 'Pick 1 from the number pad.' },
           { gate: 'next', text: 'Keep going — respect cages and no repeats in rows and columns.' },
           { gate: 'solved', text: 'Finish the rest — apply every rule.' },
         ],

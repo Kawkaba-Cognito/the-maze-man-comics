@@ -57,6 +57,7 @@ import { STR_COMMON } from '../../../../shared/trainingStrings';
 const UI = {
   en: {
     ...STR_COMMON.en,
+    hub: 'Menu',
     hubLang: 'Language',
     hubAttentionWord: 'Word Maze',
     hubTrainingTag: 'training',
@@ -103,6 +104,7 @@ const UI = {
   },
   ar: {
     ...STR_COMMON.ar,
+    hub: 'القائمة',
     hubLang: 'لغة',
     hubAttentionWord: 'متاهة الكلمات',
     hubTrainingTag: 'تدريب',

@@ -5,7 +5,6 @@ import { PUZZLE_UI } from '../../shared/puzzleStrings';
 import { randomSeed } from '../../shared/rng';
 import { PuzzleHint, PuzzleWinBanner, PuzzleToolbar } from '../../shared/GridSizePicker';
 import PuzzleScreenFrame, { useBoardPuzzleTrial } from '../../shared/PuzzleScreenFrame';
-import { puzzleWinPoints } from '../../../../lib/points';
 import { makeHint } from '../../shared/useHint';
 import {
   createSlidingPuzzle,
@@ -107,9 +106,18 @@ export default function SlidingPuzzle({ onBack, onSolved }) {
       subtitle={size ? t.gridLabel(size) : ''}
     >
       <TrialWatcher onTrialChange={setTrialActive} />
-      <PuzzleHint>{t.slidingHint}</PuzzleHint>
+      {!trialActive && !solved ? <PuzzleHint>{t.slidingHint}</PuzzleHint> : null}
+      {!trialActive && solved ? (
+        <PuzzleWinBanner
+          t={t}
+          moves={state.moves}
+          elapsed={elapsed}
+          playSfx={playSfx}
+          onPlayAgain={() => newGame(size)}
+        />
+      ) : null}
       <SlidingBoard state={state} setState={setState} size={size} solved={solved} playSfx={playSfx} />
-      {!trialActive ? (
+      {!trialActive && !solved ? (
         <div className="ct-puzzle-stats">
           <span>{t.moves(state?.moves ?? 0)}</span>
           <span>{t.time(elapsed)}</span>
@@ -122,16 +130,6 @@ export default function SlidingPuzzle({ onBack, onSolved }) {
           onNew={() => newGame(size)}
           onReset={() => newGame(size, state?.seed)}
           hint={makeHint({ points, spendPoints, solved, state, setState, hintReveal })}
-        />
-      ) : null}
-      {!trialActive && solved ? (
-        <PuzzleWinBanner
-          t={t}
-          moves={state.moves}
-          elapsed={elapsed}
-          playSfx={playSfx}
-          onPlayAgain={() => newGame(size)}
-          onChangeSize={() => setSize(null)}
         />
       ) : null}
     </PuzzleScreenFrame>

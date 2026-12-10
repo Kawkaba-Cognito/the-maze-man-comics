@@ -35,15 +35,9 @@ export default function DuolingoTaskSwitch({ onBack }) {
   }, [round]);
 
   const handleAnswer = useCallback((chosenOption) => {
-    let expectedOption = '';
-
-    if (isMagnitudeRule) {
-      // Greater than 5 vs Less than 5
-      expectedOption = currentNum > 5 ? 'greater' : 'less';
-    } else {
-      // Even vs Odd
-      expectedOption = currentNum % 2 === 0 ? 'even' : 'odd';
-    }
+    const expectedOption = isMagnitudeRule
+      ? (currentNum > 5 ? 'greater' : 'less')
+      : (currentNum % 2 === 0 ? 'even' : 'odd');
 
     const isCorrect = chosenOption === expectedOption;
 

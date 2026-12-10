@@ -184,7 +184,7 @@
   border-radius: 999px;
   border: 2px solid var(--ink-outline);
   background: var(--game-accent);
-  color: var(--game-ink);
+  color: var(--gk-on-solid, #ffffff);
   cursor: pointer;
   box-shadow: 2px 2px 0 var(--fx-shadow-soft);
 }

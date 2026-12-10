@@ -69,9 +69,9 @@ function saveTaughtRules(set) {
 /** Tiny diagram for a rule lesson: shows the stimulus and which side to tap. */
 function RuleLessonArt({ rule }) {
   const cfg = {
-    point: { left: null, right: '▶', correct: 'right', color: '#f3ead9' },
-    side: { left: '▶', right: null, correct: 'left', color: '#f3ead9' },
-    color: { left: '▶', right: null, correct: 'left', color: '#e0795f' },
+    point: { left: null, right: '▶', correct: 'right', color: '#1B1F24' },
+    side: { left: '▶', right: null, correct: 'left', color: '#1B1F24' },
+    color: { left: '▶', right: null, correct: 'left', color: '#22C8FF' },
   }[rule] || { correct: 'left' };
   const Zone = ({ side, arrow }) => {
     const ok = cfg.correct === side;
@@ -79,8 +79,8 @@ function RuleLessonArt({ rule }) {
       <div style={{
         position: 'relative', flex: 1, height: 66, margin: 4, borderRadius: 12,
         display: 'flex', alignItems: 'center', justifyContent: 'center',
-        border: ok ? '3px solid #36c46a' : '2px solid rgba(255,255,255,0.18)',
-        background: ok ? 'rgba(54,196,106,0.16)' : 'rgba(255,255,255,0.05)',
+        border: ok ? '3px solid #2E6B46' : '2px solid rgba(43,33,24,0.22)',
+        background: ok ? 'rgba(46,107,70,0.16)' : 'rgba(43,33,24,0.06)',
       }}>
         <span style={{ fontSize: 36, color: arrow ? cfg.color : 'transparent', lineHeight: 1 }}>{arrow || '·'}</span>
         {ok && <span style={{ position: 'absolute', top: 3, insetInlineEnd: 6, fontSize: 14 }}>👆</span>}
@@ -88,7 +88,7 @@ function RuleLessonArt({ rule }) {
     );
   };
   return (
-    <div style={{ display: 'flex', width: 'min(78vw, 300px)', gap: 0, position: 'relative' }}>
+    <div dir="ltr" style={{ display: 'flex', width: 'min(78vw, 300px)', gap: 0, position: 'relative' }}>
       <div
         aria-hidden="true"
         style={{
@@ -350,7 +350,7 @@ export default function SpatialStroopGame({ onBack, workoutMode = false, cosmosA
   const [frozenProbe, setFrozenProbe] = useState(null);
   const probe = frozenProbe || session?.probe;
   const blitzActive = !!session?.blitzActive;
-  const survivalRemaining = useSurvivalCountdown(phase === 'play' && block?.mode === 'free', () => finishBlockRef.current());
+  const survivalRemaining = useSurvivalCountdown(phase === 'play' && block?.mode === 'free' && !pauseOpen && !quitOpen && !ruleLesson, () => finishBlockRef.current());
   survivalRemainingRef.current = survivalRemaining;
 
   useEffect(() => {
@@ -733,6 +733,7 @@ export default function SpatialStroopGame({ onBack, workoutMode = false, cosmosA
       if (respondedRef.current) return;
       respondedRef.current = true;
       clearTimers();
+      setFrozenActive(false);
       runIdRef.current += 1;
 
       const currentProbe = { ...s.probe };
@@ -763,6 +764,10 @@ export default function SpatialStroopGame({ onBack, workoutMode = false, cosmosA
           ...(outcome.perseverative ? { persev: true } : {}),
         });
       } else if (s.trialNumber >= (s.practiceTrials || 0)) {
+        s.streak = 0;
+        s.categoriesCompleted = 0;
+        s.lastCompletedRule = null;
+        s.failureToMaintainSet = 0;
         flashToast(isAr ? 'يبدأ الاحتساب الآن' : 'Scoring starts now');
       }
 
@@ -827,7 +832,7 @@ export default function SpatialStroopGame({ onBack, workoutMode = false, cosmosA
 
   const activatePowerup = useCallback(
     (idx) => {
-      if (playStepRef.current !== 'running' && playStepRef.current !== 'shift') return;
+      if (playStepRef.current !== 'running') return;
       const key = inventoryRef.current[idx];
       if (!key) return;
       playSfx('click');
@@ -863,6 +868,17 @@ export default function SpatialStroopGame({ onBack, workoutMode = false, cosmosA
             const end = loseLifeOrShield(b);
             if (end) { finishBlockRef.current(); return; }
             const outcome = applyStroopTimeout(s);
+            resultsRef.current.push({
+              kind: 'timeout',
+              correct: false,
+              rule,
+              perseverative: outcome.perseverative,
+              congruent: probeSnap?.congruent ?? false,
+              isSwitchTrial: outcome.isSwitchTrial,
+              rtMs: currentLimitRef.current,
+              choice: null,
+            });
+            trialLogRef.current?.trial({ rt: currentLimitRef.current, ok: false, timeout: true, rule });
             setStreakDisplay(0);
             bump();
             advanceAfterFeedback(outcome);
@@ -1298,11 +1314,11 @@ export default function SpatialStroopGame({ onBack, workoutMode = false, cosmosA
           {playStep === 'shift' && ruleLesson && (
             <div className="ct-stroop-shift-overlay" style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 12, padding: '20px 22px' }}>
               <p className="ct-stroop-shift-title">{t.shiftTitle}</p>
-              <p style={{ fontWeight: 800, fontSize: '1.05rem', color: '#fff2cf', textAlign: 'center', margin: 0 }}>
+              <p style={{ fontWeight: 800, fontSize: '1.05rem', color: 'var(--game-ink, #1B1F24)', textAlign: 'center', margin: 0 }}>
                 {t.ruleLessons[ruleLesson.rule]?.title}
               </p>
               <RuleLessonArt rule={ruleLesson.rule} />
-              <p style={{ fontSize: '0.9rem', color: '#e8dcc6', textAlign: 'center', maxWidth: 300, margin: 0, lineHeight: 1.45 }}>
+              <p style={{ fontSize: '0.9rem', color: 'var(--ink-dim, #5C6066)', textAlign: 'center', maxWidth: 300, margin: 0, lineHeight: 1.45 }}>
                 {t.ruleLessons[ruleLesson.rule]?.body}
               </p>
               <button
@@ -1484,7 +1500,7 @@ export default function SpatialStroopGame({ onBack, workoutMode = false, cosmosA
               center={<div className="ct-fq-training-title ct-fq-training-title-sm">{t.resultsChalTitle}</div>}
             />
             {[...lastResult.rows].sort(compareChallengeRows).map((row, i) => (
-              <div key={row.nm} className={`ct-fq-lbr ct-fq-lbr-training ${i === 0 ? 'win' : ''}`}>
+              <div key={`${row.nm}-${i}`} className={`ct-fq-lbr ct-fq-lbr-training ${i === 0 ? 'win' : ''}`}>
                 <div className="ct-fq-lbrk">{i === 0 ? '🥇' : i === 1 ? '🥈' : i === 2 ? '🥉' : i + 1}</div>
                 <div>
                   <div className="ct-fq-lbnm">{row.nm}</div>
@@ -1509,14 +1525,16 @@ export default function SpatialStroopGame({ onBack, workoutMode = false, cosmosA
       )}
 
       <TrainingPauseModal
-        open={pauseOpen && phase === 'play' && !!block}
+        open={pauseOpen && !quitOpen && phase === 'play' && !!block}
         labels={{ paused: t.paused, resume: t.resume, restart: t.restart, quitMenu: t.quitMenu }}
         showRestart
         onResume={() => {
+          pauseRef.current = false;
           setPauseOpen(false);
-          if (playStep === 'running') startTrial();
+          if (playStepRef.current === 'running') startTrial();
         }}
         onRestart={() => {
+          pauseRef.current = false;
           setPauseOpen(false);
           const b = blockRef.current;
           if (!b) return;

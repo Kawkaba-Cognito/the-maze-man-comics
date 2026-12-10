@@ -1,5 +1,6 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { IconBack } from '../../../../shared/TrainingIcons';
+import { TrainingPlayHeader } from '../../../../shared/TrainingChrome';
+import { useGamePause } from '../../../../shared/useGamePause';
 import { useApp } from '../../../../../../context/AppContext';
 import ModeShell from '../../../../shared/ModeShell';
 import { makeRng } from '../../../../shared/rng';
@@ -42,8 +43,8 @@ import './taskSwitch.css';
  */
 
 /** Left key answers RED and CIRCLE; right key answers BLUE and SQUARE. */
-const RED = GAME_STIMULUS[0];
-const BLUE = GAME_STIMULUS[3];
+const RED = GAME_STIMULUS[1];
+const BLUE = GAME_STIMULUS[0];
 
 /*
  * Config + trial generation live in taskSwitchData.js (a .js module, so the
@@ -154,9 +155,32 @@ export function TaskSwitchEngine({
     playSfx?.('error');
   }, [awardFreeRun, playSfx]);
 
+  const trialIdRef = useRef(0);
+  const pausedRef = useRef(false);
+
+  const pause = useGamePause({
+    isAr,
+    playSfx,
+    onPause: () => {
+      pausedRef.current = true;
+      acceptRef.current = false;
+      clearTimers();
+    },
+    onResume: () => {
+      pausedRef.current = false;
+      if (!finishedRef.current && !coachHoldRef.current) {
+        later(() => nextTrialRef.current?.(), 350);
+      }
+    },
+    onQuit: () => {
+      clearTimers();
+      onExit?.();
+    },
+  });
+
   /* ⚠ The survival clock does not run during the lesson. Reading must never cost
      a player part of their 60 seconds. */
-  const remaining = useSurvivalCountdown(isSurvival && !over && !coachOpen, finishSurvival);
+  const remaining = useSurvivalCountdown(isSurvival && !over && !coachOpen && !pause.open && !pause.quitOpen, finishSurvival);
   rampRef.current = isSurvival ? survivalRampFromRemaining(remaining) : 0;
 
   const finishRound = useCallback(() => {
@@ -171,11 +195,13 @@ export function TaskSwitchEngine({
   }, [mode, onResult]);
 
   const nextTrial = useCallback(() => {
-    if (finishedRef.current) return;
+    if (finishedRef.current || pausedRef.current) return;
     /* Nothing starts while the lesson is up — no stimulus, no deadline, no
        scored trial. The chain is kicked once from `endCoach` below. */
     if (coachHoldRef.current) return;
     if (!isSurvival && nRef.current >= targetTrials) { finishRound(); return; }
+    clearTimers();
+    const myTrialId = ++trialIdRef.current;
     const cfg = tsCfg(mode, level, rampRef.current);
     const tr = makeTrial(rngRef.current, prevTaskRef.current, cfg.pSwitch);
     prevTaskRef.current = tr.task;
@@ -183,17 +209,19 @@ export function TaskSwitchEngine({
     setShowStim(false);
     setFeedback(null);
     later(() => {
-      if (finishedRef.current) return;
+      if (finishedRef.current || pausedRef.current || trialIdRef.current !== myTrialId) return;
       setShowStim(true);
       onsetRef.current = performance.now();
       acceptRef.current = true;
       // A deadline keeps a stalled trial from parking the run forever, and is
       // itself a difficulty lever.
       later(() => {
-        if (!acceptRef.current || finishedRef.current) return;
+        if (!acceptRef.current || finishedRef.current || pausedRef.current || trialIdRef.current !== myTrialId) return;
         acceptRef.current = false;
         nRef.current += 1;
         comboRef.current = 0;
+        logRef.current.push({ rt: cfg.deadline, ok: false, timeout: true, isSwitch: tr.isSwitch, congruent: tr.congruent });
+        trialLogRef.current?.trial({ rt: cfg.deadline, ok: false, timeout: true, sw: !!tr.isSwitch, con: !!tr.congruent });
         setCombo(0);
         setDone(nRef.current);
         setFeedback('slow');
@@ -202,6 +230,9 @@ export function TaskSwitchEngine({
       }, cfg.deadline);
     }, cfg.csi);
   }, [finishRound, isSurvival, level, mode, playSfx, targetTrials]);
+
+  const nextTrialRef = useRef(nextTrial);
+  nextTrialRef.current = nextTrial;
 
   useEffect(() => {
     finishedRef.current = false;
@@ -222,11 +253,12 @@ export function TaskSwitchEngine({
   }, [seed, mode, level]);
 
   const respond = useCallback((side) => {
-    if (!acceptRef.current || finishedRef.current || !trial) return;
+    if (!acceptRef.current || finishedRef.current || pausedRef.current || !trial) return;
     /* Belt and braces: no trial is live during the lesson, so `acceptRef` is
        already false — but the keyboard listener is still bound, and a scored
        response must never come out of a tutorial. */
     if (coachHoldRef.current) return;
+    clearTimers();
     acceptRef.current = false;
     const rt = performance.now() - onsetRef.current;
     const ok = side === trial.answer;
@@ -246,7 +278,7 @@ export function TaskSwitchEngine({
       setScore(scoreRef.current);
       setCombo(comboRef.current);
       playSfx?.('win');
-      awardPoints?.(1);
+      if (mode !== 'passplay') awardPoints?.(1);
     } else {
       comboRef.current = 0;
       setCombo(0);
@@ -256,10 +288,11 @@ export function TaskSwitchEngine({
     setFeedback(ok ? 'ok' : 'bad');
     setShowStim(false);
     later(nextTrial, ok ? 420 : 700);
-  }, [awardPoints, nextTrial, playSfx, trial]);
+  }, [awardPoints, mode, nextTrial, playSfx, trial]);
 
   useEffect(() => {
     const onKey = (e) => {
+      if (e.repeat) return;
       const k = e.key.toLowerCase();
       if (k === 'f' || e.key === 'ArrowLeft') { e.preventDefault(); respond('left'); }
       else if (k === 'j' || e.key === 'ArrowRight') { e.preventDefault(); respond('right'); }
@@ -284,17 +317,15 @@ export function TaskSwitchEngine({
 
   return (
     <div className="cx-atlas ct-training-root ct-ts-root" dir={isAr ? 'rtl' : 'ltr'} data-gameplay-active={!over ? 'true' : undefined}>
-      <header className="ct-training-play-header">
-        <button className="ct-training-chrome-btn" aria-label={t.menu} onClick={() => { playSfx?.('click'); onExit?.(); }}><IconBack size={18} c="currentColor" /></button>
-        <div className="ct-training-play-header-body">
-          <div className="ct-training-play-title">{t.title}</div>
-          <div className="ct-training-play-sub">
-            {isSurvival ? `${score}` : `${done}/${targetTrials}`}
-            {combo > 1 ? ` · ×${combo}` : ''}
-          </div>
-        </div>
-        <div className="ct-training-chrome-spacer" aria-hidden="true" />
-      </header>
+      <TrainingPlayHeader
+        isAr={isAr}
+        title={t.title}
+        subtitle={`${isSurvival ? `${score}` : `${done}/${targetTrials}`}${combo > 1 ? ` · ×${combo}` : ''}`}
+        onMenu={pause.requestQuit}
+        onPause={!over ? pause.start : undefined}
+        menuAriaLabel={t.menu}
+        playSfx={playSfx}
+      />
 
       {isSurvival && !over ? <SurvivalCountdownBar remaining={remaining} /> : null}
 
@@ -310,7 +341,9 @@ export function TaskSwitchEngine({
             <span
               className={`ct-ts-shape ct-ts-shape--${trial.shape}`}
               style={{ background: trial.colour === 'red' ? RED : BLUE }}
-              aria-label={`${trial.colour} ${trial.shape}`}
+              aria-label={isAr
+                ? `${trial.colour === 'red' ? 'أحمر' : 'أزرق'} ${trial.shape === 'circle' ? 'دائرة' : 'مربّع'}`
+                : `${trial.colour} ${trial.shape}`}
             />
           ) : null}
         </div>
@@ -385,6 +418,7 @@ export function TaskSwitchEngine({
           </div>
         </div>
       ) : null}
+      {pause.modal}
     </div>
   );
 }

@@ -253,7 +253,7 @@ export function MathGatesEngine({ mode, level, seed, attempt, onResult, onExit, 
       // Decision time = onset → last steer (null if the runner never moved).
       const rtMs = g.lastMoveAt != null ? Math.round(g.lastMoveAt - g.gate.shownAt) : null;
       g.events.push({ op: eqo.op, a: eqo.a, b: eqo.b, answer: eqo.answer, chosen: eqo.options[lane], correct: ok, rtMs, isSwitch, split: eqo.split });
-      trialLogRef.current?.recordTrial({
+      trialLogRef.current?.trial({
         trialNumber: g.gatesPlayed,
         correct: ok,
         rtMs,

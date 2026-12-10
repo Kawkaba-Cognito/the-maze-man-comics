@@ -6,6 +6,7 @@ import { createRng, randomSeed } from '../../shared/rng';
 import GridSizePicker, { PuzzleHint, PuzzleWinBanner, PuzzleToolbar } from '../../shared/GridSizePicker';
 import { TrainingMenuBar, TrainingPlayHeader } from '../../../training/shared/TrainingChrome';
 import { makeTangram, rotations, TANGRAM_COLORS } from './tangramEngine';
+import { puzzleWinPoints } from '../../../../lib/points';
 
 /*
  * Tangram (shape-fit) — refill an N×N board.
@@ -24,7 +25,7 @@ function PieceArt({ offs, color, u }) {
   const maxC = Math.max(...offs.map((o) => o[1])) + 1;
   const set = new Set(offs.map(([r, c]) => `${r},${c}`));
   return (
-    <div style={{ display: 'grid', gridTemplateColumns: `repeat(${maxC}, ${u}px)`, gridTemplateRows: `repeat(${maxR}, ${u}px)`, gap: 1 }}>
+    <div style={{ direction: 'ltr', display: 'grid', gridTemplateColumns: `repeat(${maxC}, ${u}px)`, gridTemplateRows: `repeat(${maxR}, ${u}px)`, gap: 1 }}>
       {Array.from({ length: maxR * maxC }).map((_, k) => {
         const r = Math.floor(k / maxC); const c = k % maxC;
         return <div key={k} style={{ width: u, height: u, borderRadius: 2, background: set.has(`${r},${c}`) ? color : 'transparent' }} />;
@@ -97,8 +98,9 @@ export default function TangramGame({ onBack }) {
     const move = (e) => {
       const d = dragRef.current; if (!d) return;
       if (!d.moved && Math.hypot(e.clientX - d.sx, e.clientY - d.sy) > 6) d.moved = true;
-      setDrag((g) => (g ? { ...g, px: e.clientX, py: e.clientY } : g));
-      const cell = cellFromClient(e.clientX, e.clientY);
+      const py = e.clientY + (d.touch ? -34 : 0);
+      setDrag((g) => (g ? { ...g, px: e.clientX, py } : g));
+      const cell = cellFromClient(e.clientX, py);
       setPreview(cell < 0 ? null : placementFor(d.offs, cell));
     };
     const up = () => {
@@ -112,24 +114,31 @@ export default function TangramGame({ onBack }) {
         setBoard(nb);
         setPieces((ps) => ps.map((p) => (p.id === d.id ? { ...p, placed: true } : p)));
         playSfx?.('collect');
-        if (nb.every((x) => x >= 0)) { setSolved(true); playSfx?.('win'); awardPoints?.(12 + (sizeRef.current - 4) * 6); }
+        if (nb.every((x) => x >= 0)) { setSolved(true); playSfx?.('win'); awardPoints?.(puzzleWinPoints(sizeRef.current, CONFIG.sizes)); }
       } else if (pv) { playSfx?.('error'); }
+    };
+    const cancel = () => {
+      dragRef.current = null;
+      setDrag(null);
+      setPreview(null);
     };
     window.addEventListener('pointermove', move, { passive: false });
     window.addEventListener('pointerup', up);
-    window.addEventListener('pointercancel', up);
-    return () => { window.removeEventListener('pointermove', move); window.removeEventListener('pointerup', up); window.removeEventListener('pointercancel', up); };
+    window.addEventListener('pointercancel', cancel);
+    return () => { window.removeEventListener('pointermove', move); window.removeEventListener('pointerup', up); window.removeEventListener('pointercancel', cancel); };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [drag ? drag.id : null]);
 
   const startDrag = (e, piece) => {
     if (solved) return; e.preventDefault();
-    dragRef.current = { id: piece.id, offs: piece.rots[piece.rot], color: piece.color, sx: e.clientX, sy: e.clientY, moved: false };
-    setDrag({ id: piece.id, color: piece.color, offs: piece.rots[piece.rot], px: e.clientX, py: e.clientY });
+    const touch = e.pointerType === 'touch';
+    const py = e.clientY + (touch ? -34 : 0);
+    dragRef.current = { id: piece.id, offs: piece.rots[piece.rot], color: piece.color, sx: e.clientX, sy: e.clientY, moved: false, touch };
+    setDrag({ id: piece.id, color: piece.color, offs: piece.rots[piece.rot], px: e.clientX, py });
   };
 
   const removeAt = (cell) => {
-    if (board[cell] < 0) return;
+    if (solved || board[cell] < 0) return;
     const pid = board[cell];
     setBoard((b) => b.map((x) => (x === pid ? -1 : x)));
     setPieces((ps) => ps.map((p) => (p.id === pid ? { ...p, placed: false } : p)));
@@ -164,10 +173,23 @@ export default function TangramGame({ onBack }) {
     <div className="ct-puzzle-screen ct-puzzle-screen--play">
       <TrainingPlayHeader isAr={isAr} title={isAr ? CONFIG.nameAr : CONFIG.name} subtitle={t.gridLabel(size)} menuAriaLabel={t.menu} playSfx={playSfx} onMenu={() => setScreen('hub')} />
       <div className="ct-puzzle-play-body" style={{ justifyContent: 'flex-start', gap: 10, paddingTop: 12, overflowY: 'auto' }}>
-        <PuzzleHint>{isAr ? 'اسحب قطعة إلى اللوحة لوضعها · اضغط قطعة لتدويرها' : 'Drag a piece onto the board · tap a piece to rotate'}</PuzzleHint>
+        {!solved ? (
+          <PuzzleHint>{isAr ? 'اسحب قطعة إلى اللوحة لوضعها · اضغط قطعة لتدويرها' : 'Drag a piece onto the board · tap a piece to rotate'}</PuzzleHint>
+        ) : (
+          <PuzzleWinBanner
+            t={t}
+            elapsed={null}
+            playSfx={playSfx}
+            puzzleId="tangram"
+            size={size}
+            basePoints={puzzleWinPoints(size, CONFIG.sizes)}
+            onPlayAgain={() => newGame(size)}
+            onChangeSize={() => setScreen('hub')}
+          />
+        )}
         <div className="ct-puzzle-grid-wrap">
           <div ref={gridRef} className="ct-tangram-board"
-            style={{ display: 'grid', gridTemplateColumns: `repeat(${size}, 1fr)`, gap: 3, width: `min(72vw, ${size * 50}px)`, background: '#f3ece0', border: '2px solid #cdbfa6', borderRadius: 12, padding: 6, boxShadow: '3px 3px 0 rgba(26,18,8,0.12)', userSelect: 'none', margin: '0 auto' }}
+            style={{ direction: 'ltr', display: 'grid', gridTemplateColumns: `repeat(${size}, 1fr)`, gap: 3, width: `min(72vw, ${size * 50}px)`, background: '#f3ece0', border: '2px solid #cdbfa6', borderRadius: 12, padding: 6, boxShadow: '3px 3px 0 rgba(26,18,8,0.12)', userSelect: 'none', margin: '0 auto' }}
           >
             {board.map((own, i) => {
               const filled = own >= 0;
@@ -196,9 +218,7 @@ export default function TangramGame({ onBack }) {
 
         {!solved ? (
           <PuzzleToolbar t={t} playSfx={playSfx} onNew={() => newGame(size)} onReset={clearBoard} />
-        ) : (
-          <PuzzleWinBanner t={t} elapsed={null} playSfx={playSfx} onPlayAgain={() => newGame(size)} onChangeSize={() => setScreen('hub')} />
-        )}
+        ) : null}
       </div>
 
       {/* big floating piece that follows the finger */}

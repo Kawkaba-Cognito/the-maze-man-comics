@@ -333,13 +333,18 @@ export default function DailyHabits({ isAr, playSfx, onBack, onOpenPractice }) {
   const onExport = () => {
     playSfx?.('click');
     const data = exportHabitsData(st);
-    try {
-      navigator.clipboard.writeText(data);
-    } catch {
+    const downloadFallback = () => {
+      const url = URL.createObjectURL(new Blob([data], { type: 'application/json' }));
       const a = document.createElement('a');
-      a.href = URL.createObjectURL(new Blob([data], { type: 'application/json' }));
+      a.href = url;
       a.download = `maze-man-habits-${new Date().toISOString().slice(0, 10)}.json`;
       a.click();
+      setTimeout(() => URL.revokeObjectURL(url), 1000);
+    };
+    if (navigator.clipboard?.writeText) {
+      navigator.clipboard.writeText(data).catch(downloadFallback);
+    } else {
+      downloadFallback();
     }
   };
 

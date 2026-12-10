@@ -168,9 +168,9 @@ export const T = {
     confirmOff: 'اختر جواباً',
     solved: 'حُلّت',
     missed: 'فاتت',
-    nextCase: 'القضية التالية ›',
-    closeFile: 'أغلق الملف ›',
-    cont: 'متابعة ›',
+    nextCase: 'القضية التالية ‹',
+    closeFile: 'أغلق الملف ‹',
+    cont: 'متابعة ‹',
     score: (n, m) => `${n}/${m} قضايا أُغلقت`,
     perfect: 'كل القضايا أُغلقت. ✓',
 

@@ -185,7 +185,6 @@ export function hintReveal(state) {
   const rng = createRng(((state.seed || 1) ^ (pool.length * 2654435761)) >>> 0);
   const [r, c] = pool[Math.floor(rng() * pool.length)];
   const np = player.map((row) => row.slice());
-  const nf = fixed.map((row) => row.slice());
-  np[r][c] = solution[r][c]; nf[r][c] = true;
-  return { next: { ...state, player: np, fixed: nf }, revealed: true };
+  np[r][c] = solution[r][c];
+  return { next: { ...state, player: np }, revealed: true };
 }

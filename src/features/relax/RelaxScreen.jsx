@@ -102,7 +102,8 @@ const lsGet = (k) => { try { return localStorage.getItem(k); } catch { return nu
 const lsSet = (k, v) => { try { localStorage.setItem(k, v); } catch { /* ignore */ } };
 
 function MbsrTracker({ onBack }) {
-  const { playSfx, appTheme } = useApp();
+  const { currentLang, playSfx, appTheme } = useApp();
+  const isAr = currentLang === 'ar';
   const phaseInk = (phase) => (appTheme === 'light' ? phase.ink : phase.inkDark);
   const today = dateKey(new Date());
 
@@ -500,7 +501,7 @@ const CSS = `
 .rx-app { max-width:480px; margin:0 auto; padding-bottom:80px; position:relative; }
 .rx-back { position:absolute; top:14px; inset-inline-start:12px; z-index:20; width:36px; height:36px; border-radius:10px; border:1px solid ${LINE}; background:${CARD}; color:${INK}; font-size:22px; line-height:1; cursor:pointer; box-shadow:var(--elev-rest); }
 .rx-root .header { padding:24px 20px 16px; background:linear-gradient(180deg, color-mix(in srgb, var(--rx-ground) 88%, white) 0%, var(--rx-ground) 100%); }
-.rx-root .header-row { display:flex; justify-content:space-between; align-items:flex-start; padding-left:42px; }
+.rx-root .header-row { display:flex; justify-content:space-between; align-items:flex-start; padding-inline-start:42px; }
 .rx-root .header-sub { font-size:11px; letter-spacing:3px; color:${GOLD_TEXT}; text-transform:uppercase; margin-bottom:4px; font-weight:700; }
 .rx-root .header-title { font-family:${SERIF}; font-size:32px; font-weight:600; line-height:1.04; color:${INK}; }
 .rx-root .header-title em { font-style:italic; color:${GOLD_TEXT}; }
@@ -711,6 +712,7 @@ function ReorderList({ items, disabled, onCommit, children }) {
   };
 
   const cancelHold = () => { if (holdT.current) { clearTimeout(holdT.current); holdT.current = null; } };
+  useEffect(() => cancelHold, []);
 
   const onDown = (e, index) => {
     if (disabled || n < 2) return;
@@ -720,11 +722,12 @@ function ReorderList({ items, disabled, onCommit, children }) {
     pid.current = e.pointerId;
     cancelHold();
     holdT.current = setTimeout(() => {
+      if (!wrapRef.current) return;
       const els = [...wrapRef.current.querySelectorAll('[data-ri]')];
       slots.current = els.map((el) => { const r = el.getBoundingClientRect(); return { top: r.top, center: r.top + r.height / 2 }; });
       draggedRef.current = true;
       setDrag({ origin: index, target: index, dy: 0 });
-      try { els[index].setPointerCapture(pid.current); } catch { /* ignore */ }
+      try { els[index]?.setPointerCapture(pid.current); } catch { /* ignore */ }
     }, 230);
   };
   const onMove = (e) => {
@@ -740,15 +743,15 @@ function ReorderList({ items, disabled, onCommit, children }) {
   };
   const onUp = () => {
     cancelHold();
-    setDrag((d) => {
-      if (d) {
-        const order = items.map((it) => it.id);
-        const [m] = order.splice(d.origin, 1);
-        order.splice(d.target, 0, m);
-        onCommit(order);
-      }
-      return null;
-    });
+    if (drag) {
+      const order = items.map((it) => it.id);
+      const [m] = order.splice(drag.origin, 1);
+      order.splice(drag.target, 0, m);
+      setDrag(null);
+      onCommit(order);
+    } else {
+      setDrag(null);
+    }
     // draggedRef stays true so the click that follows a drop is swallowed; the next press resets it.
   };
 
@@ -1032,7 +1035,7 @@ function RelaxMenu({ isAr, onOpen, onOpenDaily, playSfx, initialCategory = null,
    */
   const detailHeader = (icon, color, title, tag, onBack, areaId) => (
     <div className="header">
-      <button className="rx-back" onClick={onBack} aria-label="Back">‹</button>
+      <button className="rx-back" onClick={onBack} aria-label={isAr ? 'رجوع' : 'Back'}>{isAr ? '›' : '‹'}</button>
       <div style={{ paddingInlineStart: 42 }}>
         <div className="header-sub">{isAr ? 'العافية' : 'Wellbeing'}</div>
         <div className="rx-cat-hd">
@@ -1703,7 +1706,7 @@ export default function RelaxScreen({ entry = 'menu' } = {}) {
       initialCategory={resumeCategory}
       initialGroup={resumeGroup}
       onHome={() => { playSfx?.('click'); switchTab('habits'); }}
-      onOpenDaily={() => openPractice('daily', 'landing')}
+      onOpenDaily={() => openPractice('daily', 'menu')}
       onOpen={(id, categoryId, categoryGroup) => openPractice(id, 'menu', categoryId, categoryGroup)}
     />
   );

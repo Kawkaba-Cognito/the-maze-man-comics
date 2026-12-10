@@ -120,14 +120,14 @@ export function usePuzzleOnboarding(puzzleId, isAr, { onOnboardingComplete } = {
   }, [coachSteps.length, isAr]);
 
   const notifyCoachAction = useCallback(
-    (action) => {
+    (action, nextState = trialState) => {
       if (phase !== 'coached' || !trial) return;
       const step = coachSteps[coachIndex];
       if (!step) return;
       if (step.gate === 'next') return;
-      if (coachStepMatches(step, action, trialState, trial)) {
+      if (coachStepMatches(step, action, nextState, trial)) {
         if (coachIndex >= coachSteps.length - 1) {
-          if (trial.isSolved(trialState)) {
+          if (trial.isSolved(nextState)) {
             setReinforcement(isAr ? 'ممتاز! أنت جاهز للعب الحقيقي.' : 'Excellent! You\'re ready for the real game.');
             setPhase('ready');
           }
@@ -149,7 +149,7 @@ export function usePuzzleOnboarding(puzzleId, isAr, { onOnboardingComplete } = {
       const next = trial.applyAction?.(trialState, action) ?? trialState;
       if (next !== trialState) setTrialState(next);
       if (action?.type === 'select') setSelectedCell([action.r, action.c]);
-      notifyCoachAction(action);
+      notifyCoachAction(action, next);
     },
     [notifyCoachAction, trial, trialState],
   );

@@ -37,7 +37,11 @@ const DEFAULT_STATE = {
 
 function todayIso() {
   try {
-    return new Date().toISOString().slice(0, 10);
+    const d = new Date();
+    const y = d.getFullYear();
+    const m = String(d.getMonth() + 1).padStart(2, '0');
+    const day = String(d.getDate()).padStart(2, '0');
+    return `${y}-${m}-${day}`;
   } catch {
     return null;
   }
@@ -98,8 +102,10 @@ export function getSavedLevelStars(gameKey, tier = 'lad', level = 1) {
 export function computeLevelStars(res = {}) {
   if (!res || !res.won) {
     const acc = res?.summary?.accuracyPct;
-    const correct = Number(res?.correct);
-    const errors = Number(res?.errors);
+    const hasCorrect = res?.correct != null;
+    const hasErrors = res?.errors != null;
+    const correct = hasCorrect ? Number(res.correct) : NaN;
+    const errors = hasErrors ? Number(res.errors) : NaN;
     let ratio = null;
     if (Number.isFinite(acc)) ratio = acc / 100;
     else if (Number.isFinite(correct) && Number.isFinite(errors) && correct + errors > 0) {
@@ -108,7 +114,7 @@ export function computeLevelStars(res = {}) {
     return { stars: 0, nearMiss: ratio != null ? ratio >= 0.65 : false };
   }
 
-  const explicit = Number(res.stars ?? res.summary?.stars);
+  const explicit = res.stars != null || res.summary?.stars != null ? Number(res.stars ?? res.summary?.stars) : NaN;
   if (Number.isFinite(explicit) && explicit >= 1 && explicit <= 3) {
     return { stars: Math.round(explicit), nearMiss: false };
   }
@@ -117,8 +123,10 @@ export function computeLevelStars(res = {}) {
   if (res.summary && typeof res.summary === 'object' && Number.isFinite(res.summary.accuracyPct)) {
     quality = res.summary.accuracyPct / 100;
   } else {
-    const correct = Number(res.correct ?? res.summary?.correct);
-    const errors = Number(res.errors ?? res.summary?.errors);
+    const rawCorrect = res.correct ?? res.summary?.correct;
+    const rawErrors = res.errors ?? res.summary?.errors;
+    const correct = rawCorrect != null ? Number(rawCorrect) : NaN;
+    const errors = rawErrors != null ? Number(rawErrors) : NaN;
     if (Number.isFinite(correct) && Number.isFinite(errors) && correct + errors > 0) {
       quality = correct / (correct + errors);
     } else if (Number.isFinite(errors)) {
@@ -186,11 +194,12 @@ export function recordLevelReward({
   const bestStars = Math.max(prevStars, stars);
   const newStars = Math.max(0, bestStars - prevStars);
 
-  const winStreak = (state.winStreak || 0) + 1;
+  const earnedProgress = newStars > 0 || baseClaimedPoints > 0;
+  const winStreak = earnedProgress ? (state.winStreak || 0) + 1 : (state.winStreak || 0);
   const bestStreak = Math.max(state.bestStreak || 0, winStreak);
   const starBonus = newStars * 4;
   // Award streak bonus when earning new progress (first clear or star upgrade)
-  const streakBonus = (newStars > 0 || baseClaimedPoints > 0) ? streakBonusFor(winStreak) : 0;
+  const streakBonus = earnedProgress ? streakBonusFor(winStreak) : 0;
   const extraBonusPoints = starBonus + streakBonus;
   const totalPoints = (Number(baseClaimedPoints) || 0) + extraBonusPoints;
 
@@ -297,7 +306,7 @@ export function claimStarChest() {
   if ((state.chestStars || 0) < CHEST_TARGET) return null;
   const chestsOpened = (state.chestsOpened || 0) + 1;
   // Deterministic-feeling variable schedule tuned to reward players generously without RNG bugs
-  const bonusPoints = CHEST_REWARD_TABLE[chestsOpened % CHEST_REWARD_TABLE.length];
+  const bonusPoints = CHEST_REWARD_TABLE[(chestsOpened - 1) % CHEST_REWARD_TABLE.length];
   const remainingStars = Math.max(0, (state.chestStars || 0) - CHEST_TARGET);
 
   const nextState = {

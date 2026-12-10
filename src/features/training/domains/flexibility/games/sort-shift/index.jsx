@@ -1,5 +1,6 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { IconBack } from '../../../../shared/TrainingIcons';
+import { TrainingPlayHeader } from '../../../../shared/TrainingChrome';
+import { useGamePause } from '../../../../shared/useGamePause';
 import { useApp } from '../../../../../../context/AppContext';
 import ModeShell from '../../../../shared/ModeShell';
 import { makeRng } from '../../../../shared/rng';
@@ -41,8 +42,8 @@ import './sortShift.css';
  * Modes (shared ModeShell): Survival (60s) · Levels (ONE ladder of 50) · Pass n Play.
  */
 
-const RED = GAME_STIMULUS[0];
-const BLUE = GAME_STIMULUS[3];
+const RED = GAME_STIMULUS[1];
+const BLUE = GAME_STIMULUS[0];
 
 export const SS_PP_TRIALS = 4;
 export const SS_LEVEL_SETS = 3;
@@ -146,27 +147,44 @@ export function SortShiftEngine({
       [idx[i], idx[j]] = [idx[j], idx[i]];
     }
     setSetDef(next);
+    setNeed(rulesNeeded(next, mode, level, rampRef.current));
+    setGaveUp(false);
     setOrder(idx);
     setPicked([]);
     setFound([]);
     setRevealed(false);
     setMsg({ text: t.pick, tone: '' });
-  }, [refillQueue, t.pick]);
+  }, [level, mode, refillQueue, t.pick]);
+
+  const [need, setNeed] = useState(0);
+  const [gaveUp, setGaveUp] = useState(false);
+  const advanceTimerRef = useRef(0);
 
   const finishSurvival = useCallback(() => {
     if (finishedRef.current) return;
     finishedRef.current = true;
-    trialLogRef.current?.save();
+    clearTimeout(advanceTimerRef.current);
+    trialLogRef.current?.finish({ score: scoreRef.current, sets: clearedRef.current, rules: rulesRef.current });
     setOver({ score: scoreRef.current, sets: clearedRef.current, rules: rulesRef.current });
     awardFreeRun?.('sort-shift', clearedRef.current);
     playSfx?.('error');
   }, [awardFreeRun, playSfx]);
 
+  const pause = useGamePause({
+    isAr,
+    playSfx,
+    onQuit: () => {
+      clearTimeout(advanceTimerRef.current);
+      onExit?.();
+    },
+  });
+
   /* ⚠ The survival clock stops for the lesson — reading must never cost time. */
-  const remaining = useSurvivalCountdown(isSurvival && !over && !coachOpen, finishSurvival);
+  const remaining = useSurvivalCountdown(isSurvival && !over && !coachOpen && !pause.open && !pause.quitOpen, finishSurvival);
   rampRef.current = isSurvival ? survivalRampFromRemaining(remaining) : 0;
 
   useEffect(() => {
+    clearTimeout(advanceTimerRef.current);
     finishedRef.current = false;
     rngRef.current = makeRng((seed ?? 1) >>> 0);
     trialLogRef.current?.discard();
@@ -179,11 +197,9 @@ export function SortShiftEngine({
     setScore(0); setOver(null);
     refillQueue();
     dealSet();
-    return () => { trialLogRef.current?.discard(); };
+    return () => { clearTimeout(advanceTimerRef.current); trialLogRef.current?.discard(); };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [seed, mode, level]);
-
-  const need = setDef ? rulesNeeded(setDef, mode, level, rampRef.current) : 0;
 
   // Open the lesson once a Survival set is actually dealt and pointable.
   useEffect(() => {
@@ -203,7 +219,7 @@ export function SortShiftEngine({
     if (!isSurvival && setsDoneRef.current >= targetSets) {
       if (finishedRef.current) return;
       finishedRef.current = true;
-      trialLogRef.current?.save();
+      trialLogRef.current?.finish({ score: scoreRef.current, sets: clearedRef.current, rules: rulesRef.current });
       if (mode === 'levels') onResult?.({ won: clearedRef.current >= targetSets, score: scoreRef.current });
       else onResult?.({ score: rulesRef.current });
       return;
@@ -220,9 +236,9 @@ export function SortShiftEngine({
   };
 
   const submit = () => {
-    if (!setDef || picked.length !== 3 || revealed || finishedRef.current) return;
+    if (!setDef || picked.length !== 3 || revealed || finishedRef.current || pause.open || pause.quitOpen) return;
     const rule = ruleForTrio(setDef, picked);
-    trialLogRef.current?.record({
+    trialLogRef.current?.trial({
       set: setDef.id,
       rule: rule ? rule.key : null,
       ok: Boolean(rule && !found.includes(rule.key)),
@@ -248,7 +264,7 @@ export function SortShiftEngine({
     scoreRef.current += gain;
     setScore(scoreRef.current);
     playSfx?.('win');
-    awardPoints?.(1);
+    if (mode !== 'passplay') awardPoints?.(1);
     const done = nextFound.length >= need;
     setMsg({
       text: t.got(isAr ? rule.ar : rule.en) + (done ? t.allDone : t.another),
@@ -256,31 +272,39 @@ export function SortShiftEngine({
     });
     if (done) {
       setRevealed(true);
-      setTimeout(() => { if (!finishedRef.current) advance(true); }, 1100);
+      clearTimeout(advanceTimerRef.current);
+      advanceTimerRef.current = setTimeout(() => { if (!finishedRef.current) advance(true); }, 1100);
     }
   };
 
   const giveUp = () => {
-    if (revealed || finishedRef.current) return;
+    if (revealed || finishedRef.current || pause.open || pause.quitOpen) return;
     playSfx?.('click');
+    setGaveUp(true);
     setRevealed(true);
-    setTimeout(() => { if (!finishedRef.current) advance(false); }, 1600);
+    clearTimeout(advanceTimerRef.current);
+    advanceTimerRef.current = setTimeout(() => { if (!finishedRef.current) advance(false); }, 1600);
   };
 
   if (!setDef) return null;
 
+  const foundFeatures = found
+    .map((key) => setDef.features.find((f) => f.key === key))
+    .filter(Boolean);
+  const remainingFeatures = setDef.features.filter((f) => !found.includes(f.key));
+  const ruleSlots = [...foundFeatures, ...remainingFeatures].slice(0, Math.max(need, foundFeatures.length));
+
   return (
     <div className="cx-atlas ct-training-root ct-ss-root" dir={isAr ? 'rtl' : 'ltr'} data-gameplay-active={!over ? 'true' : undefined}>
-      <header className="ct-training-play-header">
-        <button className="ct-training-chrome-btn" aria-label={t.menu} onClick={() => { playSfx?.('click'); onExit?.(); }}><IconBack size={18} c="currentColor" /></button>
-        <div className="ct-training-play-header-body">
-          <div className="ct-training-play-title">{t.title}</div>
-          <div className="ct-training-play-sub">
-            {isSurvival ? `${score}` : `${setsDoneRef.current + 1}/${targetSets}`} · {t.progress(found.length, need)}
-          </div>
-        </div>
-        <div className="ct-training-chrome-spacer" aria-hidden="true" />
-      </header>
+      <TrainingPlayHeader
+        isAr={isAr}
+        title={t.title}
+        subtitle={`${isSurvival ? `${score}` : `${setsDoneRef.current + 1}/${targetSets}`} · ${t.progress(found.length, need)}`}
+        onMenu={pause.requestQuit}
+        onPause={!over ? pause.start : undefined}
+        menuAriaLabel={t.menu}
+        playSfx={playSfx}
+      />
 
       {isSurvival && !over ? <SurvivalCountdownBar remaining={remaining} /> : null}
 
@@ -314,12 +338,13 @@ export function SortShiftEngine({
         </div>
 
         <ul className="ct-ss-rules" data-coach="rules">
-          {setDef.features.slice(0, need).map((f) => {
+          {ruleSlots.map((f) => {
             const got = found.includes(f.key);
+            const missed = !got && gaveUp && revealed;
             return (
-              <li key={f.key} className={`ct-ss-rule${got ? ' is-found' : revealed ? ' is-missed' : ''}`}>
-                {got || revealed ? (isAr ? f.ar : f.en) : '···'}
-                {!got && revealed ? <span className="ct-ss-missed">{t.missed}</span> : null}
+              <li key={f.key} className={`ct-ss-rule${got ? ' is-found' : missed ? ' is-missed' : ''}`}>
+                {got || missed ? (isAr ? f.ar : f.en) : '···'}
+                {missed ? <span className="ct-ss-missed">{t.missed}</span> : null}
               </li>
             );
           })}
@@ -374,6 +399,7 @@ export function SortShiftEngine({
           </div>
         </div>
       ) : null}
+      {pause.modal}
     </div>
   );
 }

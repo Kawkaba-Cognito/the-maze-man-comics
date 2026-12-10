@@ -6052,6 +6052,7 @@ html[data-home-theme='light'] #screen-comics:has(.ct-domain-pick) {
 }
 .ct-stroop-rule-colorkey {
     display: inline-flex;
+    direction: ltr;
     gap: 4px;
 }
 .ct-stroop-ckey {

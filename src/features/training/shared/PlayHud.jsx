@@ -126,12 +126,12 @@ export default function PlayHud({
    * the switch. A shared control must never be armed by an optional prop. */
   const [, setTick] = useState(0);
   useEffect(() => {
-    if (playStep !== 'running' || pauseOpen) return undefined;
+    if ((!showTimer && !showTimeBar) || playStep !== 'running' || pauseOpen) return undefined;
     const id = window.setInterval(() => {
       setTick((n) => (n + 1) % 1_000_000);
     }, 100);
     return () => window.clearInterval(id);
-  }, [playStep, pauseOpen]);
+  }, [showTimer, showTimeBar, playStep, pauseOpen]);
 
   /* The timer refs are OPTIONAL. A game with no clock (every C3dProtoChrome
    * caller) renders this with showTimer/showTimeBar off and passes no refs at
@@ -218,7 +218,7 @@ export default function PlayHud({
             // caller of this shared header. See training.css.
             <div className="ct-fq-gs ct-fq-gs--time">
               <div className={`ct-fq-gv ${liveAnim && timeLeft <= 10 ? 'tv' : ''}`}>
-                {`${Number(displaySeconds).toFixed(1)}s`}
+                {`${Number(displaySeconds ?? 0).toFixed(1)}s`}
               </div>
               <div className="ct-fq-gl">{t.time}</div>
             </div>
@@ -265,7 +265,7 @@ export default function PlayHud({
           {streak >= 2 ? (
             <div className="ct-fq-gs bb-hud-streak" aria-label={`Streak ${streak}`}>
               <div className="ct-fq-gv bb-hud-streak-v">×{streak}</div>
-              <div className="ct-fq-gl">{t.streak || 'Streak'}</div>
+              <div className="ct-fq-gl">{t?.streak || 'Streak'}</div>
             </div>
           ) : null}
         </div>

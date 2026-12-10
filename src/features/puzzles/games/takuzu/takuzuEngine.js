@@ -179,7 +179,11 @@ export function cycleTakuzuCell(state, r, c) {
 }
 
 export function resetTakuzu(state) {
-  return { ...state, player: state.puzzle.map((row) => row.slice()) };
+  return {
+    ...state,
+    player: state.puzzle.map((row) => row.slice()),
+    fixed: state.puzzle.map((row) => row.map((v) => v != null)),
+  };
 }
 
 export function isTakuzuComplete(player, size) {
@@ -206,7 +210,6 @@ export function hintReveal(state) {
   const rng = createRng(((state.seed || 1) ^ (pool.length * 2654435761)) >>> 0);
   const [r, c] = pool[Math.floor(rng() * pool.length)];
   const np = player.map((row) => row.slice());
-  const nf = fixed.map((row) => row.slice());
-  np[r][c] = solution[r][c]; nf[r][c] = true;
-  return { next: { ...state, player: np, fixed: nf }, revealed: true };
+  np[r][c] = solution[r][c];
+  return { next: { ...state, player: np }, revealed: true };
 }

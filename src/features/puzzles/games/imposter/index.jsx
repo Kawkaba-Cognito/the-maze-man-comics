@@ -151,11 +151,11 @@ export default function ImposterGame({ onBack }) {
   }, [revealIdx, round, n, playSfx]);
 
   useEffect(() => {
-    if (!timerOn) return undefined;
+    if (!timerOn || phase !== 'discuss') return undefined;
     if (secs <= 0) { setTimerOn(false); playSfx?.('collect'); return undefined; }
     const id = setTimeout(() => setSecs((s) => s - 1), 1000);
     return () => clearTimeout(id);
-  }, [timerOn, secs, playSfx]);
+  }, [timerOn, secs, phase, playSfx]);
 
   const names = round?.names || players;
 
@@ -313,12 +313,16 @@ export default function ImposterGame({ onBack }) {
                   onClick={() => { playSfx?.('click'); setTimerOn(false); setSecs(s); }}>{s / 60}m</button>
               ))}
               <button type="button" className="gc-btn" style={{ width: 'auto', padding: '7px 14px', boxShadow: 'none' }}
-                onClick={() => { playSfx?.('click'); setTimerOn((v) => !v); }}>{timerOn ? '⏸' : '▶'}</button>
+                onClick={() => {
+                  playSfx?.('click');
+                  if (!timerOn && secs <= 0) setSecs(120);
+                  setTimerOn((v) => !v);
+                }}>{timerOn ? '⏸' : '▶'}</button>
             </div>
             <div className="gc-tip" style={{ marginTop: 8 }}>{t.timer}</div>
           </div>
 
-          <button type="button" className="gc-btn gc-btn--danger" onClick={() => { playSfx?.('click'); setPhase('result'); }}>{t.reveal}</button>
+          <button type="button" className="gc-btn gc-btn--danger" onClick={() => { playSfx?.('click'); setTimerOn(false); setPhase('result'); }}>{t.reveal}</button>
         </>
       )}
 
@@ -336,7 +340,7 @@ export default function ImposterGame({ onBack }) {
           </div>
           <div className="gc-btn-col">
             <button type="button" className="gc-btn" onClick={startRound}>{t.newRound}</button>
-            <button type="button" className="gc-btn gc-btn--ghost" onClick={() => { playSfx?.('click'); setPhase('setup'); }}>{t.newGame}</button>
+            <button type="button" className="gc-btn gc-btn--ghost" onClick={() => { playSfx?.('click'); setTimerOn(false); setPhase('setup'); }}>{t.newGame}</button>
           </div>
         </>
       )}

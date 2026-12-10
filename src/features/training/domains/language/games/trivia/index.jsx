@@ -321,7 +321,7 @@ export function TriviaEngine({ mode, level, seed, attempt, onResult, onExit, isA
     const opt = options[idx];
     setPicked(idx);
     const durationMs = Math.round(performance.now() - trialStartRef.current);
-    trialLogRef.current?.recordTrial({
+    trialLogRef.current?.trial({
       correct: opt.correct,
       durationMs,
       questionId: q?.id,

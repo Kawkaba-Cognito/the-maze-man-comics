@@ -462,13 +462,17 @@ export default function RelationshipQuiz({ onBack }) {
     return tg ? (isAr ? tg.ar : tg.en) : '';
   };
 
+  const advanceTimerRef = React.useRef(null);
+  React.useEffect(() => () => clearTimeout(advanceTimerRef.current), []);
+
   const answer = (val) => {
     playSfx?.('click');
     const item = ITEMS[index];
     const next = { ...answers, [item.id]: val };
     setAnswers(next);
     const nextIndex = index + 1;
-    setTimeout(() => {
+    clearTimeout(advanceTimerRef.current);
+    advanceTimerRef.current = setTimeout(() => {
       if (nextIndex >= ITEMS.length) {
         setResult({ ...scoreAndClassify(next), scenarioAnswers: null, savedAt: null });
         setPhase('scenario-intro');

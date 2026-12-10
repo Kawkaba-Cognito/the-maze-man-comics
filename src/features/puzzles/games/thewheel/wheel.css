@@ -44,7 +44,7 @@
 .tw-block .gc-label, .tw-block .gc-how-text { text-align: start; }
 
 /* ── Scoreboard ─────────────────────────────────────────────────────────── */
-.tw-board { display: flex; flex-wrap: wrap; gap: 8px; justify-content: center; margin-bottom: 14px; }
+.tw-board { display: flex; flex-wrap: wrap; gap: 8px; justify-content: center; margin-bottom: 8px; }
 .tw-team {
   flex: 1 1 130px; max-width: 190px;
   border: 2px solid var(--tw-team, #d46a6a); border-radius: 12px;
@@ -67,7 +67,7 @@
 .tw-pointer.is-flap { animation: twFlap 160ms ease-out; }
 @keyframes twFlap { 40% { transform: translateX(-50%) rotate(-16deg); } 100% { transform: translateX(-50%) rotate(0); } }
 
-.tw-wheel-outer { position: relative; width: min(300px, 74vw); height: min(300px, 74vw); }
+.tw-wheel-outer { position: relative; width: min(230px, 64vw, 32vh); height: min(230px, 64vw, 32vh); }
 .tw-wheel {
   position: absolute; inset: 0; border-radius: 50%; border: 3px solid #2d2210;
   /* Two-tone segments so the twelve stops read at a glance. The conic gradient
@@ -89,7 +89,7 @@
   margin-top: 10px; font-size: clamp(11px, 3vw, 15px); font-weight: 700; color: #fffdf8;
   text-shadow: 0 1px 2px rgba(0, 0, 0, 0.45);
 }
-.tw-said { text-align: center; min-height: 62px; font-size: 0.68rem; letter-spacing: 0.14em; color: #8a7f6f; }
+.tw-said { text-align: center; min-height: 44px; font-size: 0.68rem; letter-spacing: 0.14em; color: #8a7f6f; }
 .tw-said b { display: block; font-size: 2.6rem; font-weight: 800; color: #2d2210; line-height: 1.1; }
 
 /* ── Estimate slider ────────────────────────────────────────────────────── */
@@ -111,7 +111,7 @@
 .tw-rv.is-truth { background: #2d2210; border-color: #2d2210; }
 .tw-rv.is-truth span { color: #b3a288; }
 .tw-rv.is-truth b { color: #e8c07a; }
-.tw-fact { border-inline-start: 4px solid #b9842f; background: rgba(185, 132, 47, 0.1); padding: 10px 12px; border-radius: 0 8px 8px 0; font-size: 0.9rem; margin: 10px 0; }
+.tw-fact { border-inline-start: 4px solid #b9842f; background: rgba(185, 132, 47, 0.1); padding: 10px 12px; border-radius: 8px; font-size: 0.9rem; margin: 10px 0; }
 .tw-verdict { border: 2px solid #e3d6c4; border-radius: 8px; padding: 10px 12px; font-size: 0.75rem; letter-spacing: 0.05em; font-weight: 700; }
 .tw-verdict.is-bull { border-color: #1d8a52; color: #1d8a52; }
 .tw-verdict.is-resisted { border-color: #4a6fa5; color: #4a6fa5; }
@@ -153,7 +153,8 @@
 .tw-cards { display: grid; gap: 8px; margin: 12px 0; }
 .tw-card {
   position: relative; border: 2px solid #e3d6c4; border-radius: 10px; background: #fffdf8;
-  padding: 13px 14px 13px 46px; text-align: start; font-size: 1rem; font-weight: 600; cursor: pointer;
+  padding-block: 13px; padding-inline-start: 46px; padding-inline-end: 14px;
+  text-align: start; font-size: 1rem; font-weight: 600; cursor: pointer;
   min-height: 52px; width: 100%; color: inherit; font-family: inherit;
 }
 .tw-card.is-picked { background: #2d2210; color: #fffdf8; border-color: #2d2210; }
@@ -169,7 +170,7 @@
 .tw-row .tw-no { font-size: 0.62rem; font-weight: 700; color: #c45c26; }
 
 /* ── Dr Kawkab ──────────────────────────────────────────────────────────── */
-.tw-host { display: flex; align-items: flex-end; gap: 10px; margin: 10px 0 14px; }
+.tw-host { display: flex; align-items: flex-end; gap: 10px; margin: 4px 0 8px; }
 .tw-host-sprite { flex: 0 0 auto; animation: twBob 3.4s ease-in-out infinite; }
 .tw-host.is-cheer .tw-host-sprite { animation: twCheer 460ms cubic-bezier(0.2, 1.5, 0.4, 1) 3; }
 .tw-host.is-shake .tw-host-sprite { animation: twShake 140ms linear 5; }

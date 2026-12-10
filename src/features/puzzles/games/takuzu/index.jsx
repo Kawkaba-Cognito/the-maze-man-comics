@@ -10,6 +10,7 @@ import PuzzleOnboardingLayer from '../../shared/PuzzleOnboardingLayer';
 import { usePuzzleTutorial } from '../../shared/usePuzzleTutorial';
 import { useOnboardingPlayState } from '../../shared/useOnboardingPlayState';
 import { makeHint, makeTrialHint } from '../../shared/useHint';
+import { puzzleWinPoints } from '../../../../lib/points';
 import {
   generateTakuzu,
   cycleTakuzuCell,
@@ -150,7 +151,20 @@ export default function TakuzuPuzzle({ onBack, onSolved }) {
         menuAriaLabel={t.menu}
       />
       <div className="ct-puzzle-play-body">
-        {!trialMode ? <PuzzleHint>{t.takuzuHint}</PuzzleHint> : null}
+        {!trialMode && !solved ? <PuzzleHint>{t.takuzuHint}</PuzzleHint> : null}
+        {!trialMode && solved ? (
+          <PuzzleWinBanner
+            t={t}
+            elapsed={elapsed}
+            playSfx={playSfx}
+            puzzleId={PUZZLE_ID}
+            size={size}
+            basePoints={puzzleWinPoints(size, CONFIG.sizes)}
+            awardBase
+            onPlayAgain={() => newGame(size)}
+            onChangeSize={() => setScreen('hub')}
+          />
+        ) : null}
         {displayState ? (
           <div className="ct-puzzle-grid-wrap">
             <div className={`ct-puzzle-grid ct-puzzle-grid--takuzu ct-puzzle-grid--n${gridSize}`} style={{ '--puzzle-grid-n': gridSize }}>
@@ -182,23 +196,13 @@ export default function TakuzuPuzzle({ onBack, onSolved }) {
         {trialMode && practiceHint ? (
           <PuzzleToolbar t={t} playSfx={playSfx} hint={practiceHint} hintOnly />
         ) : null}
-        {!trialMode ? (
+        {!trialMode && !solved ? (
           <>
             <div className="ct-puzzle-stats">
               <span>{t.time(elapsed)}</span>
             </div>
-            {!solved ? (
-              <PuzzleToolbar t={t} playSfx={playSfx} onNew={() => newGame(size)} onReset={() => setState((s) => resetTakuzu(s))}
-                hint={makeHint({ points, spendPoints, solved, state, setState, hintReveal })} />
-            ) : (
-              <PuzzleWinBanner
-                t={t}
-                elapsed={elapsed}
-                playSfx={playSfx}
-                onPlayAgain={() => newGame(size)}
-                onChangeSize={() => setScreen('hub')}
-              />
-            )}
+            <PuzzleToolbar t={t} playSfx={playSfx} onNew={() => newGame(size)} onReset={() => setState((s) => resetTakuzu(s))}
+              hint={makeHint({ points, spendPoints, solved, state, setState, hintReveal })} />
           </>
         ) : null}
       </div>

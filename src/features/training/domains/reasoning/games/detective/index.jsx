@@ -275,7 +275,7 @@ export function DetectiveEngine({
    * and a door that only opens one way is the thing a player notices first.
    */
   const onCardDown = (e, id, from = 'lineup') => {
-    if (judged) return; // === !showNotebook, which is declared further down
+    if (judged || dragRef.current) return; // === !showNotebook, which is declared further down
     if (e.pointerType === 'mouse' && e.button !== 0) return;
     dragRef.current = { id, from, x0: e.clientX, y0: e.clientY, moved: false, pid: e.pointerId };
     try { e.currentTarget.setPointerCapture(e.pointerId); } catch { /* capture is a nicety */ }
@@ -296,9 +296,10 @@ export function DetectiveEngine({
 
   const onCardUp = (e) => {
     const d = dragRef.current;
+    if (!d || d.pid !== e.pointerId) return;
     dragRef.current = null;
     setDrag(null);
-    if (!d || d.pid !== e.pointerId || !d.moved) return; // a tap: let onClick handle it
+    if (!d.moved) return; // a tap: let onClick handle it
     // A drag is not also a tap. Pointer capture means the trailing click may
     // land anywhere or not fire at all, so this is a timestamp rather than a
     // flag — a flag left set would eat the NEXT genuine tap.
@@ -314,7 +315,12 @@ export function DetectiveEngine({
     }
   };
 
-  const onCardCancel = () => { dragRef.current = null; setDrag(null); };
+  const onCardCancel = (e) => {
+    const d = dragRef.current;
+    if (!d || (e?.pointerId != null && d.pid !== e.pointerId)) return;
+    dragRef.current = null;
+    setDrag(null);
+  };
 
   /*
    * The cell is ALSO a picker, and that is an accessibility requirement rather
@@ -348,8 +354,12 @@ export function DetectiveEngine({
     return 'open';
   }, []);
 
+  const confirmingRef = useRef(false);
+  const finishingRef = useRef(false);
+
   const confirm = () => {
-    if (!caseData || judged || !canConfirm) return;
+    if (!caseData || judged || !canConfirm || confirmingRef.current) return;
+    confirmingRef.current = true;
     let ok;
     let given;
     if (isMulti) {
@@ -393,12 +403,15 @@ export function DetectiveEngine({
 
   const advance = () => {
     playSfx?.('click');
-    if (idx >= total - 1) { setDone(true); return; }
+    confirmingRef.current = false;
+    if (idx >= total - 1) { finishingRef.current = false; setDone(true); return; }
     setIdx(idx + 1);
     dealCase();
   };
 
   const finishRun = useCallback(() => {
+    if (finishingRef.current) return;
+    finishingRef.current = true;
     playSfx?.('click');
     const n = results.filter(Boolean).length;
     const m = results.length;
@@ -424,6 +437,8 @@ export function DetectiveEngine({
     setResults([]);
     setIdx(0);
     setDone(false);
+    confirmingRef.current = false;
+    finishingRef.current = false;
     dealCase();
   }, [mode, results, onResult, t, playSfx, awardPoints, level, dealCase]);
 
@@ -1354,7 +1369,7 @@ const S = {
     fontSize: 22, fontWeight: 900, letterSpacing: 2, textTransform: 'uppercase',
     padding: '4px 14px', borderWidth: 3, borderStyle: 'solid', borderRadius: 8, transform: 'rotate(-5deg)',
   },
-  stampOk: { color: 'var(--success)', borderColor: 'var(--success)' },
+  stampOk: { color: 'var(--game-ok, #2E6B46)', borderColor: 'var(--game-ok, #2E6B46)' },
   stampNo: { color: 'var(--danger)', borderColor: 'var(--danger)' },
 
   explain: { width: '100%', display: 'flex', flexDirection: 'column', gap: 7, alignItems: 'center' },
@@ -1372,8 +1387,8 @@ const S = {
 
   primary: {
     padding: '12px 24px', borderRadius: 14, borderWidth: 2, borderStyle: 'solid', borderColor: 'var(--ink-outline)',
-    background: 'var(--success)', color: '#fff', fontWeight: 900, fontSize: 15, cursor: 'pointer',
+    background: 'var(--game-ok, #2E6B46)', color: '#fff', fontWeight: 900, fontSize: 15, cursor: 'pointer',
     boxShadow: '3px 3px 0 var(--ink-outline)',
   },
-  primaryOff: { background: 'var(--surface-sunken)', borderColor: 'var(--line)', opacity: 0.6, boxShadow: 'none', cursor: 'default' },
+  primaryOff: { background: 'var(--surface-sunken)', color: 'var(--ink-dim)', borderColor: 'var(--line)', opacity: 0.72, boxShadow: 'none', cursor: 'default' },
 };

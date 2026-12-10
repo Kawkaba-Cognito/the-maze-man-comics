@@ -73,6 +73,27 @@ try {
   const nonogram = await server.ssrLoadModule('/src/features/puzzles/games/nonogram/nonogramEngine.js');
   const kakuro = await server.ssrLoadModule('/src/features/puzzles/games/kakuro/kakuroEngine.js');
   const crowns = await server.ssrLoadModule('/src/features/puzzles/games/crowns/crownsEngine.js');
+  const rng = await server.ssrLoadModule('/src/features/puzzles/shared/rng.js');
+  const flow = await server.ssrLoadModule('/src/features/puzzles/games/flow/flowEngine.js');
+  const tangram = await server.ssrLoadModule('/src/features/puzzles/games/tangram/tangramEngine.js');
+
+  function isCageConnected(cells) {
+    if (!cells?.length) return false;
+    const keys = new Set(cells.map(([r, c]) => `${r},${c}`));
+    const seen = new Set([`${cells[0][0]},${cells[0][1]}`]);
+    const queue = [cells[0]];
+    while (queue.length) {
+      const [r, c] = queue.shift();
+      for (const [dr, dc] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) {
+        const k = `${r + dr},${c + dc}`;
+        if (keys.has(k) && !seen.has(k)) {
+          seen.add(k);
+          queue.push([r + dr, c + dc]);
+        }
+      }
+    }
+    return seen.size === keys.size;
+  }
 
   // Sizes match src/features/puzzles/registry.js
   for (const size of [3, 4, 5, 6]) {
@@ -110,10 +131,13 @@ try {
     assert(!sudoku.sudokuHasConflict({ ...p, player: cloneGrid(p.puzzle) }), `Sudoku ${size}: puzzle givens conflict`);
   }
 
-  for (const size of [4, 5, 6]) {
-    const p = kenken.generateKenKen(size, 600 + size);
-    assert(kenken.isKenKenSolved({ ...p, player: cloneGrid(p.solution) }), `KenKen ${size}: solution rejected`);
-    assert(!kenken.kenKenHasConflict({ ...p, player: Array.from({ length: size }, () => Array(size).fill(0)) }), `KenKen ${size}: empty board marked conflict`);
+  for (const size of [4, 5, 6, 7]) {
+    for (const offset of [600, 1600, 2600]) {
+      const p = kenken.generateKenKen(size, offset + size);
+      assert(kenken.isKenKenSolved({ ...p, player: cloneGrid(p.solution) }), `KenKen ${size} (${offset}): solution rejected`);
+      assert(!kenken.kenKenHasConflict({ ...p, player: Array.from({ length: size }, () => Array(size).fill(0)) }), `KenKen ${size} (${offset}): empty board marked conflict`);
+      assert(p.cages.every((cage) => isCageConnected(cage.cells)), `KenKen ${size} (${offset}): disconnected cage found`);
+    }
   }
 
   for (const size of [5, 8, 10]) {
@@ -141,6 +165,23 @@ try {
       !crowns.isCrownsSolved({ ...p, player: Array.from({ length: size }, () => Array(size).fill(0)) }),
       `Crowns ${size}: empty board marked solved`,
     );
+  }
+
+  for (const size of [5, 6, 7, 8, 9]) {
+    const colors = Math.min(flow.FLOW_COLORS.length, size - 1);
+    const p = flow.makeFlow(size, colors, rng.createRng(1000 + size));
+    const owner = new Array(size * size).fill(-1);
+    p.solution.forEach((seg, c) => seg.forEach((cell) => { owner[cell] = c; }));
+    assert(flow.isFlowSolved(owner, p.dots, p.colors, size), `Flow ${size}: generated solution rejected`);
+    assert(!flow.isFlowSolved(new Array(size * size).fill(-1), p.dots, p.colors, size), `Flow ${size}: empty board marked solved`);
+  }
+
+  for (const size of [4, 5, 6]) {
+    const pieceCount = size === 4 ? 5 : size === 5 ? 7 : 9;
+    const p = tangram.makeTangram(size, size, pieceCount, rng.createRng(1100 + size));
+    const totalCells = p.pieces.reduce((sum, cells) => sum + cells.length, 0);
+    assert(totalCells === size * size, `Tangram ${size}: cell sum ${totalCells} != ${size * size}`);
+    assert(p.pieces.every((cells) => cells.length > 0 && tangram.rotations(cells).length >= 1), `Tangram ${size}: invalid piece`);
   }
 
   console.log('All puzzle engine validations passed.');

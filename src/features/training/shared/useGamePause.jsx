@@ -98,10 +98,12 @@ export function useGamePause({ isAr, playSfx, onQuit, sceneRef, onResume, onPaus
    */
   const requestQuit = useCallback(() => {
     playSfx?.('click');
-    apply(true);
+    if (!open) {
+      apply(true);
+      onPause?.();
+    }
     setQuitOpen(true);
-    onPause?.();
-  }, [apply, playSfx, onPause]);
+  }, [open, apply, playSfx, onPause]);
 
   const cancelQuit = useCallback(() => {
     playSfx?.('click');
@@ -116,7 +118,7 @@ export function useGamePause({ isAr, playSfx, onQuit, sceneRef, onResume, onPaus
   const modal = (
     <>
       <TrainingPauseModal
-        open={open}
+        open={open && !quitOpen}
         labels={L}
         showRestart={false}
         onResume={stop}

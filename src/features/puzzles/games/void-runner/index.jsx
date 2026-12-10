@@ -121,11 +121,11 @@ const CSS = `
 .vr-popup { position:absolute; left:50%; top:calc(152px + env(safe-area-inset-top)); transform:translateX(-50%); pointer-events:none; z-index:15; text-align:center;
   font-family:'Archivo Black',system-ui,sans-serif; font-size:18px; letter-spacing:2px; opacity:0; text-shadow:0 2px 6px rgba(255,255,255,0.85); }
 
-.vr-pausebtn { position:absolute; top:calc(18px + env(safe-area-inset-top)); left:50%; transform:translateX(-50%);
+.vr-pausebtn { position:absolute; top:calc(76px + env(safe-area-inset-top)); right:18px;
   z-index:20; pointer-events:all; background:linear-gradient(180deg,#3254AD 0%,#1E3575 100%); border:2px solid rgba(154,198,255,0.48); border-radius:14px;
   width:44px; height:44px; color:#FFFFFF; font-size:14px; cursor:pointer; display:none;
   align-items:center; justify-content:center; box-shadow:0 5px 0 #0F1C45; }
-.vr-pausebtn:hover { transform:translateX(-50%) translateY(-1px); }
+.vr-pausebtn:hover { transform:translateY(-1px); }
 
 /* Steering is a SWIPE, so the controls are a hint, not a target. The two 90px
    thumb circles that used to sit here were pure decoration — pointer-events:none
@@ -461,14 +461,14 @@ const HTML = `
   <button class="vr-pausebtn" id="vr-pausebtn" type="button">&#10074;&#10074;</button>
 
   <div class="vr-thumbcontrols" id="vr-thumbcontrols">
-    <div class="vr-swipe-hint" id="vr-swipehint">
+    <div class="vr-swipe-hint" id="vr-swipehint" dir="ltr">
       <span class="vr-swipe-arrow" id="vr-btnleft">&#9664;</span>
       <span class="vr-swipe-word">swipe to steer</span>
       <span class="vr-swipe-arrow" id="vr-btnright">&#9654;</span>
     </div>
   </div>
 
-  <div class="vr-lane-indicator" id="vr-laneindicator" aria-hidden="true">
+  <div class="vr-lane-indicator" id="vr-laneindicator" dir="ltr" aria-hidden="true">
     <span class="vr-lane-dot" data-lane="0"></span>
     <span class="vr-lane-dot vr-active" data-lane="1"></span>
     <span class="vr-lane-dot" data-lane="2"></span>
@@ -633,31 +633,31 @@ function createVoidRunner(root, THREE, { onBack, isAppSfxOn, isAppMusicOn, isAr,
   const appMusicOn = () => isAppMusicOn?.() !== false;
 
   function playTone(freq, type, dur, vol, delay = 0) {
-    if (!audioCtx || !appSfxOn()) return;
+    if (!audioCtx || !sfxEnabled || !appSfxOn()) return;
     const osc = audioCtx.createOscillator();
     const gain = audioCtx.createGain();
     osc.connect(gain); gain.connect(audioCtx.destination);
     osc.type = type; osc.frequency.setValueAtTime(freq, audioCtx.currentTime + delay);
-    gain.gain.setValueAtTime(vol, audioCtx.currentTime + delay);
+    gain.gain.setValueAtTime(Math.max(0.001, vol * sfxVolume), audioCtx.currentTime + delay);
     gain.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + delay + dur);
     osc.start(audioCtx.currentTime + delay);
     osc.stop(audioCtx.currentTime + delay + dur + 0.05);
   }
   function sfxDodge() {
-    if (!audioCtx || !settings.sfxOn || !appSfxOn()) return;
+    if (!audioCtx || !sfxEnabled || !appSfxOn()) return;
     const osc = audioCtx.createOscillator();
     const gain = audioCtx.createGain();
     osc.connect(gain); gain.connect(audioCtx.destination);
     osc.type = 'sawtooth';
     osc.frequency.setValueAtTime(800, audioCtx.currentTime);
     osc.frequency.exponentialRampToValueAtTime(200, audioCtx.currentTime + 0.15);
-    gain.gain.setValueAtTime(0.12, audioCtx.currentTime);
+    gain.gain.setValueAtTime(Math.max(0.001, 0.12 * sfxVolume), audioCtx.currentTime);
     gain.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + 0.15);
     osc.start(); osc.stop(audioCtx.currentTime + 0.2);
   }
   function sfxGem() { [523, 659, 784, 1047].forEach((f, i) => playTone(f, 'sine', 0.12, 0.08, i * 0.05)); }
   function sfxDeath() {
-    if (!audioCtx || !settings.sfxOn || !appSfxOn()) return;
+    if (!audioCtx || !sfxEnabled || !appSfxOn()) return;
     [60, 80, 100, 120].forEach((f) => {
       const buf = audioCtx.createBuffer(1, audioCtx.sampleRate * 0.5, audioCtx.sampleRate);
       const d = buf.getChannelData(0);
@@ -668,7 +668,7 @@ function createVoidRunner(root, THREE, { onBack, isAppSfxOn, isAppMusicOn, isAr,
       src.buffer = buf;
       filt.type = 'lowpass'; filt.frequency.value = f * 30;
       src.connect(filt); filt.connect(gain); gain.connect(audioCtx.destination);
-      gain.gain.setValueAtTime(0.3, audioCtx.currentTime);
+      gain.gain.setValueAtTime(Math.max(0.001, 0.3 * sfxVolume), audioCtx.currentTime);
       gain.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + 0.6);
       src.start();
     });
@@ -778,11 +778,13 @@ function createVoidRunner(root, THREE, { onBack, isAppSfxOn, isAppMusicOn, isAr,
     musicTimeout = setTimeout(() => { scheduleBar(ctx, barStart + BAR, chordIdx + 1); }, (BAR - 0.1) * 1000);
   }
   let engineNodes = null;
+  let musicFadeTimeout = null;
+  let engineFadeTimeout = null;
   function startEngine() {
-    if (!audioCtx || engineNodes) return;
+    if (!audioCtx || engineNodes || !sfxEnabled || !appSfxOn()) return;
     const osc1 = audioCtx.createOscillator(); const gain = audioCtx.createGain();
     osc1.type = 'sawtooth'; osc1.frequency.value = 60;
-    gain.gain.value = 0.018;
+    gain.gain.value = 0.018 * sfxVolume;
     osc1.connect(gain); gain.connect(audioCtx.destination);
     osc1.start();
     engineNodes = { osc1, gain };
@@ -791,7 +793,7 @@ function createVoidRunner(root, THREE, { onBack, isAppSfxOn, isAppMusicOn, isAr,
     if (!engineNodes) return;
     const f = 60 + speed * 80;
     engineNodes.osc1.frequency.setTargetAtTime(f, audioCtx.currentTime, 0.4);
-    engineNodes.gain.gain.setTargetAtTime(0.018 + speed * 0.012, audioCtx.currentTime, 0.4);
+    engineNodes.gain.gain.setTargetAtTime((0.018 + speed * 0.012) * sfxVolume, audioCtx.currentTime, 0.4);
   }
   function startMusic() {
     if (!audioCtx || musicRunning || !musicEnabled || !appMusicOn()) return;
@@ -804,15 +806,23 @@ function createVoidRunner(root, THREE, { onBack, isAppSfxOn, isAppMusicOn, isAr,
   function stopMusic() {
     musicRunning = false;
     clearTimeout(musicTimeout);
-    if (masterGain) {
-      masterGain.gain.setTargetAtTime(0, audioCtx.currentTime, 0.2);
-      setTimeout(() => { masterGain = null; }, 500);
+    const mg = masterGain;
+    masterGain = null;
+    if (mg && audioCtx) {
+      try { mg.gain.setTargetAtTime(0, audioCtx.currentTime, 0.2); } catch { /* ignore */ }
+      clearTimeout(musicFadeTimeout);
+      musicFadeTimeout = setTimeout(() => { try { mg.disconnect(); } catch { /* ignore */ } }, 500);
     }
   }
   function stopEngine() {
-    if (!engineNodes) return;
-    engineNodes.gain.gain.setTargetAtTime(0, audioCtx.currentTime, 0.15);
-    setTimeout(() => { try { engineNodes.osc1.stop(); } catch { /* already stopped */ } engineNodes = null; }, 400);
+    const en = engineNodes;
+    engineNodes = null;
+    if (!en) return;
+    if (audioCtx) {
+      try { en.gain.gain.setTargetAtTime(0, audioCtx.currentTime, 0.15); } catch { /* ignore */ }
+    }
+    clearTimeout(engineFadeTimeout);
+    engineFadeTimeout = setTimeout(() => { try { en.osc1.stop(); } catch { /* already stopped */ } }, 400);
   }
 
   /*
@@ -1650,16 +1660,37 @@ function createVoidRunner(root, THREE, { onBack, isAppSfxOn, isAppMusicOn, isAr,
   function renderHighScores() {
     const scores = loadScores();
     const tbl = q('#vr-hstable');
-    if (!scores.length) { tbl.innerHTML = '<div class="vr-hs-empty">NO SCORES YET<br>BE THE FIRST PILOT!</div>'; return; }
+    if (!tbl) return;
+    if (!scores.length) {
+      tbl.replaceChildren();
+      const empty = document.createElement('div');
+      empty.className = 'vr-hs-empty';
+      empty.textContent = 'NO SCORES YET — BE THE FIRST PILOT!';
+      tbl.appendChild(empty);
+      return;
+    }
     const rankClass = ['vr-gold-rank', 'vr-silver', 'vr-bronze', 'vr-other', 'vr-other'];
     const rankLabel = ['1ST', '2ND', '3RD', '4TH', '5TH'];
-    tbl.innerHTML = scores.map((s, i) => `
-      <div class="vr-hs-row">
-        <div class="vr-hs-rank ${rankClass[i]}">${rankLabel[i]}</div>
-        <div class="vr-hs-name">${s.name}</div>
-        <div style="font-size:10px;color:rgba(255,255,255,0.25);letter-spacing:1px">LV${s.level}</div>
-        <div class="vr-hs-score">${s.score}</div>
-      </div>`).join('');
+    const frag = document.createDocumentFragment();
+    scores.forEach((s, i) => {
+      const row = document.createElement('div');
+      row.className = 'vr-hs-row';
+      const rank = document.createElement('div');
+      rank.className = `vr-hs-rank ${rankClass[i] || 'vr-other'}`;
+      rank.textContent = rankLabel[i] || `${i + 1}`;
+      const nm = document.createElement('div');
+      nm.className = 'vr-hs-name';
+      nm.textContent = String(s.name ?? 'PILOT');
+      const lv = document.createElement('div');
+      lv.style.cssText = 'font-size:10px;color:rgba(255,255,255,0.25);letter-spacing:1px';
+      lv.textContent = `LV${Number(s.level) || 1}`;
+      const sc = document.createElement('div');
+      sc.className = 'vr-hs-score';
+      sc.textContent = String(Number(s.score) || 0);
+      row.append(rank, nm, lv, sc);
+      frag.appendChild(row);
+    });
+    tbl.replaceChildren(frag);
   }
 
   // ── SCREEN MANAGER ──
@@ -1723,6 +1754,7 @@ function createVoidRunner(root, THREE, { onBack, isAppSfxOn, isAppMusicOn, isAr,
 
   // ── INPUT: keyboard ──
   function onKeyDown(e) {
+    if (e.target?.matches?.('input, textarea, select')) return;
     if (e.key === 'ArrowLeft' || e.key === 'a' || e.key === 'A') keys.left = true;
     if (e.key === 'ArrowRight' || e.key === 'd' || e.key === 'D') keys.right = true;
     if (e.key === 'p' || e.key === 'P' || e.key === 'Escape') {
@@ -1738,7 +1770,9 @@ function createVoidRunner(root, THREE, { onBack, isAppSfxOn, isAppMusicOn, isAr,
      * that button as a click.
      */
     if (e.key === ' ' && state === 'playing') { e.preventDefault(); tryFirePulse(); return; }
-    if ((e.key === ' ' || e.key === 'Enter') && (state === 'gameover' || state === 'menu')) {
+    const menuVisible = state === 'menu' && q('#vr-menuscreen')?.style.display !== 'none';
+    const goVisible = state === 'gameover' && q('#vr-gameoverscreen')?.style.display !== 'none';
+    if ((e.key === ' ' || e.key === 'Enter') && (menuVisible || goVisible)) {
       e.preventDefault();
       startCountdown();
     }
@@ -1747,8 +1781,13 @@ function createVoidRunner(root, THREE, { onBack, isAppSfxOn, isAppMusicOn, isAr,
     if (e.key === 'ArrowLeft' || e.key === 'a' || e.key === 'A') keys.left = false;
     if (e.key === 'ArrowRight' || e.key === 'd' || e.key === 'D') keys.right = false;
   }
+  function onBlur() {
+    keys.left = false;
+    keys.right = false;
+  }
   document.addEventListener('keydown', onKeyDown);
   document.addEventListener('keyup', onKeyUp);
+  window.addEventListener('blur', onBlur);
 
   // ── INPUT: SWIPE left/right to change lane.
   //
@@ -1982,7 +2021,7 @@ function createVoidRunner(root, THREE, { onBack, isAppSfxOn, isAppMusicOn, isAr,
     shipCurrentX = Math.max(-3.2, Math.min(3.2, shipCurrentX));
     if (laneLock && Math.abs(shipCurrentX - shipTargetX) < 0.12) laneLock = false;
 
-    const velX = (shipCurrentX - prevX) / dt_s;
+    const velX = dt_s > 0 ? (shipCurrentX - prevX) / dt_s : 0;
     const tiltTgt = -velX * 0.010;
     shipTiltZ += (tiltTgt - shipTiltZ) * alpha * 1.2;
 
@@ -2229,10 +2268,14 @@ function createVoidRunner(root, THREE, { onBack, isAppSfxOn, isAppMusicOn, isAr,
   }
 
   let countdownTimeout = null;
+  let settingsReturnScreen = 'vr-menuscreen';
+  let hsReturnScreen = 'vr-menuscreen';
   function startCountdown() {
+    clearTimeout(popupTimers.gameover);
+    clearTimeout(countdownTimeout);
     initAudio();
     sfxMenuClick();
-    ['vr-menuscreen', 'vr-gameoverscreen', 'vr-pausescreen'].forEach((id) => { q(`#${id}`).style.display = 'none'; });
+    ALL_SCREENS.forEach((id) => { const el = q(`#${id}`); if (el) el.style.display = 'none'; });
     q('#vr-countdownscreen').style.display = 'flex';
     q('#vr-hud').style.display = 'none';
     q('#vr-speedbar').style.display = 'none';
@@ -2314,6 +2357,9 @@ function createVoidRunner(root, THREE, { onBack, isAppSfxOn, isAppMusicOn, isAr,
       q('#vr-menubest').textContent = `\u{1F3C6} BEST: ${bestScore}`;
     }
     saveScore(playerName, score, level, gemsCollected);
+    if (score >= 150) {
+      awardPoints?.(Math.min(20, Math.max(1, Math.floor(score / 150))));
+    }
 
     q('#vr-goscore').textContent = score;
     q('#vr-golevel').textContent = level;
@@ -2335,6 +2381,8 @@ function createVoidRunner(root, THREE, { onBack, isAppSfxOn, isAppMusicOn, isAr,
   function togglePause() {
     if (state === 'playing') {
       state = 'paused';
+      keys.left = false;
+      keys.right = false;
       sfxMenuClick();
       stopEngine();
       stopMusic();
@@ -2352,7 +2400,11 @@ function createVoidRunner(root, THREE, { onBack, isAppSfxOn, isAppMusicOn, isAr,
   }
 
   function goMenu() {
+    clearTimeout(popupTimers.gameover);
+    clearTimeout(countdownTimeout);
     state = 'menu';
+    keys.left = false;
+    keys.right = false;
     stopEngine();
     stopMusic();
     clearGameObjects();
@@ -2373,19 +2425,19 @@ function createVoidRunner(root, THREE, { onBack, isAppSfxOn, isAppMusicOn, isAr,
   // ── UI wiring ──
   const uiHandlers = [
     ['#vr-btnplay', 'click', startCountdown],
-    ['#vr-btnscores', 'click', () => showScreen('vr-highscorescreen')],
-    ['#vr-btnsettings', 'click', () => showScreen('vr-settingsscreen')],
+    ['#vr-btnscores', 'click', () => { hsReturnScreen = 'vr-menuscreen'; showScreen('vr-highscorescreen'); }],
+    ['#vr-btnsettings', 'click', () => { settingsReturnScreen = 'vr-menuscreen'; showScreen('vr-settingsscreen'); }],
     ['#vr-btnhow', 'click', () => showScreen('vr-howscreen')],
     ['#vr-btnexit', 'click', exitGame],
     ['#vr-btnclearscores', 'click', clearScores],
-    ['#vr-btnhsback', 'click', () => showScreen('vr-menuscreen')],
-    ['#vr-btnsetback', 'click', () => showScreen('vr-menuscreen')],
+    ['#vr-btnhsback', 'click', () => showScreen(hsReturnScreen)],
+    ['#vr-btnsetback', 'click', () => showScreen(settingsReturnScreen)],
     ['#vr-btnhowback', 'click', () => showScreen('vr-menuscreen')],
     ['#vr-btnresume', 'click', togglePause],
-    ['#vr-btnpausesettings', 'click', () => { showScreen('vr-settingsscreen'); state = 'menu'; }],
+    ['#vr-btnpausesettings', 'click', () => { settingsReturnScreen = 'vr-pausescreen'; showScreen('vr-settingsscreen'); }],
     ['#vr-btnpausemenu', 'click', goMenu],
     ['#vr-btnagain', 'click', startCountdown],
-    ['#vr-btngoscores', 'click', () => showScreen('vr-highscorescreen')],
+    ['#vr-btngoscores', 'click', () => { hsReturnScreen = 'vr-gameoverscreen'; showScreen('vr-highscorescreen'); }],
     ['#vr-btngomenu', 'click', goMenu],
     ['#vr-pausebtn', 'click', togglePause],
   ];
@@ -2405,11 +2457,13 @@ function createVoidRunner(root, THREE, { onBack, isAppSfxOn, isAppMusicOn, isAr,
        This lets the React side stop it the moment the setting changes. */
     syncAppAudio() {
       if (!appMusicOn()) stopMusic();
-      else if (musicEnabled) startMusic();
+      else if (musicEnabled && state === 'playing') startMusic();
+      if (!appSfxOn()) stopEngine();
     },
     dispose() {
       cancelAnimationFrame(rafId);
       window.removeEventListener('resize', onResize);
+      window.removeEventListener('blur', onBlur);
       document.removeEventListener('keydown', onKeyDown);
       document.removeEventListener('keyup', onKeyUp);
       canvas.removeEventListener('pointerdown', onPointerDown);
@@ -2420,10 +2474,13 @@ function createVoidRunner(root, THREE, { onBack, isAppSfxOn, isAppMusicOn, isAr,
       Object.values(popupTimers).forEach((t) => clearTimeout(t));
       Object.values(pulseTimers).forEach((t) => clearTimeout(t));
       clearTimeout(musicTimeout);
+      clearTimeout(musicFadeTimeout);
+      clearTimeout(engineFadeTimeout);
       clearTimeout(countdownTimeout);
       stopMusic();
       stopEngine();
       if (audioCtx) { try { audioCtx.close(); } catch { /* already closed */ } }
+      scene.background?.dispose?.();
       scene.traverse((obj) => {
         if (obj.geometry) obj.geometry.dispose();
         if (obj.material) {
@@ -2431,6 +2488,8 @@ function createVoidRunner(root, THREE, { onBack, isAppSfxOn, isAppMusicOn, isAr,
           else obj.material.dispose();
         }
       });
+      if (typeof obstaclePool !== 'undefined') obstaclePool.forEach((o) => { o.geometry?.dispose?.(); });
+      if (typeof gemPool !== 'undefined') gemPool.forEach((g) => { g.geometry?.dispose?.(); });
       renderer.dispose();
       releaseGlContext(renderer);
     },

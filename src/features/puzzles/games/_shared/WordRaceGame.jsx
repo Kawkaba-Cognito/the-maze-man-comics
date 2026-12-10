@@ -82,17 +82,20 @@ export default function WordRaceGame({ onBack, accent, emoji, title, rule, ready
     setPhase('play');
   }, [packId, roundSecs, playSfx, refill, nextWord]);
 
+  const correctRef = useRef(0);
+  correctRef.current = correct;
+
   useEffect(() => {
     if (phase !== 'play') return undefined;
     if (timeLeft <= 0) {
-      setTotal((v) => v + correct);
+      setTotal((v) => v + correctRef.current);
       setPhase('summary');
       playSfx?.('error');
       return undefined;
     }
     const id = setTimeout(() => setTimeLeft((s) => s - 1), 1000);
     return () => clearTimeout(id);
-  }, [phase, timeLeft, correct, playSfx]);
+  }, [phase, timeLeft, playSfx]);
 
   const got = useCallback(() => { playSfx?.('win'); setCorrect((v) => v + 1); nextWord(); }, [playSfx, nextWord]);
   const skip = useCallback(() => { playSfx?.('click'); nextWord(); }, [playSfx, nextWord]);
@@ -108,7 +111,7 @@ export default function WordRaceGame({ onBack, accent, emoji, title, rule, ready
       onBack={() => { playSfx?.('click'); onBack?.(); }}
       menuLabel={T.menu}
       center={phase !== 'setup'}
-      chip={phase === 'play' || phase === 'summary' ? `✓ ${total + (phase === 'play' ? 0 : 0)}` : null}
+      chip={phase === 'play' || phase === 'summary' ? `✓ ${total + (phase === 'play' ? correct : 0)}` : null}
     >
       {phase === 'setup' && (
         <>

@@ -329,12 +329,12 @@ export default function GroupWarGame({ onBack }) {
   // ── PLAY (engine fullscreen; thin bar above) ──
   if (phase === 'play' && match && gameMeta && launch) {
     return (
-      <div style={{ position: 'absolute', inset: 0, zIndex: 50, background: 'var(--pz-ink, #17243d)' }}>
+      <div style={{ position: 'absolute', inset: 0, zIndex: 50, background: 'var(--pz-ink, #17243d)', display: 'flex', flexDirection: 'column' }}>
         <div style={{
-          position: 'absolute', top: 0, left: 0, right: 0, zIndex: 60,
+          position: 'relative', flex: '0 0 auto', zIndex: 60,
           display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 8,
           padding: 'calc(8px + env(safe-area-inset-top, 0px)) 12px 8px',
-          background: 'linear-gradient(180deg, rgba(9,13,25,0.88), transparent)',
+          background: 'rgba(19, 27, 46, 0.96)', borderBottom: '1px solid rgba(255,255,255,0.12)',
           color: '#f7f1e8', fontFamily: "'Outfit', system-ui, sans-serif", pointerEvents: 'none',
         }}>
           <span style={{ fontWeight: 800, fontSize: '0.85rem' }}>
@@ -349,20 +349,22 @@ export default function GroupWarGame({ onBack }) {
           </span>
           <span style={{ fontWeight: 700, fontSize: '0.75rem', opacity: 0.75 }}>{t.matchOf(matchIdx + 1, playlist.length)}</span>
         </div>
-        <Suspense fallback={<div style={{ color: '#f7f1e8', display: 'grid', placeItems: 'center', height: '100%' }}>…</div>}>
-          <EngineHost
-            key={`${match.key}-${teamIdx}`}
-            gameId={match.gameId}
-            launch={launch}
-            isAr={isAr}
-            playSfx={playSfx}
-            onResult={onEngineResult}
-            onExit={() => {
-              // treat quit as score 0 so war can continue
-              onEngineResult(0);
-            }}
-          />
-        </Suspense>
+        <div style={{ flex: '1 1 0', minHeight: 0, position: 'relative', overflow: 'hidden' }}>
+          <Suspense fallback={<div style={{ color: '#f7f1e8', display: 'grid', placeItems: 'center', height: '100%' }}>…</div>}>
+            <EngineHost
+              key={`${match.key}-${teamIdx}`}
+              gameId={match.gameId}
+              launch={launch}
+              isAr={isAr}
+              playSfx={playSfx}
+              onResult={onEngineResult}
+              onExit={() => {
+                // treat quit as score 0 so war can continue
+                onEngineResult(0);
+              }}
+            />
+          </Suspense>
+        </div>
       </div>
     );
   }
@@ -419,18 +421,23 @@ export default function GroupWarGame({ onBack }) {
         <div className="gc-hero">🏆</div>
         <div className="gc-handoff-name" style={{ fontSize: '2rem', color: ACCENT }}>{winLabel}</div>
         <div className="gc-card" style={{ width: '100%', maxWidth: 360 }}>
-          {[...teams.map((name, i) => ({ name, i, pts: totals[i] }))]
-            .sort((a, b) => b.pts - a.pts)
-            .map((row, rank) => (
-              <div key={row.i} style={{
-                display: 'flex', justifyContent: 'space-between', padding: '10px 0',
-                borderBottom: rank < teams.length - 1 ? '1px solid #e3d6c4' : 'none',
-                fontWeight: 800, fontSize: rank === 0 ? '1.15rem' : '1rem',
-              }}>
-                <span>#{rank + 1} {row.name}</span>
-                <span style={{ color: TEAM_COLORS[row.i % TEAM_COLORS.length] }}>{row.pts}</span>
-              </div>
-            ))}
+          {(() => {
+            const sorted = [...teams.map((name, i) => ({ name, i, pts: totals[i] }))].sort((a, b) => b.pts - a.pts);
+            let curRank = 1;
+            return sorted.map((row, idx) => {
+              if (idx > 0 && row.pts < sorted[idx - 1].pts) curRank = idx + 1;
+              return (
+                <div key={row.i} style={{
+                  display: 'flex', justifyContent: 'space-between', padding: '10px 0',
+                  borderBottom: idx < teams.length - 1 ? '1px solid #e3d6c4' : 'none',
+                  fontWeight: 800, fontSize: curRank === 1 ? '1.15rem' : '1rem',
+                }}>
+                  <span>#{curRank} {row.name}</span>
+                  <span style={{ color: TEAM_COLORS[row.i % TEAM_COLORS.length] }}>{row.pts}</span>
+                </div>
+              );
+            });
+          })()}
         </div>
         <div className="gc-btn-col">
           <button type="button" className="gc-btn" onClick={() => { playSfx?.('click'); setPhase('setup'); }}>{t.again}</button>

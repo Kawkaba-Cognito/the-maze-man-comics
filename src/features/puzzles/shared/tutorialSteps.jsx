@@ -195,8 +195,8 @@ const kkProblem = [
 ];
 const kkAnswer = [
   [C('2', { answer: true, fg: '#c0392b' }), C('3', { answer: true, fg: '#c0392b' }), C('1', { answer: true, fg: '#c0392b' })],
-  [C('1', { answer: true, fg: '#c0392b' }), C('3', { answer: true, fg: '#c0392b' }), C('2', { answer: true, fg: '#c0392b' })],
-  [C('3', { answer: true, fg: '#c0392b' }), C('2', { answer: true, fg: '#c0392b' }), C('1', { answer: true, fg: '#c0392b' })],
+  [C('1', { answer: true, fg: '#c0392b' }), C('2', { answer: true, fg: '#c0392b' }), C('3', { answer: true, fg: '#c0392b' })],
+  [C('3', { answer: true, fg: '#c0392b' }), C('1', { answer: true, fg: '#c0392b' }), C('2', { answer: true, fg: '#c0392b' })],
 ];
 const KENKEN = {
   en: [
@@ -329,14 +329,14 @@ const BLOCKBURST = {
 
 // ── BRIDGES ─────────────────────────────────────────────────────────
 const bridgeProblem = [
-  [C('3'), C(''), C('2')],
-  [C(''), C('4'), C('')],
-  [C('2'), C(''), C('3')],
+  [C('3'), C(''), C('3')],
+  [C(''), C(''), C('')],
+  [C('2'), C(''), C('2')],
 ];
 const bridgeAnswer = [
-  [C('3', { ring: 'good' }), C('═', { fg: '#2a6fb0', bg: '#e8f2fb' }), C('2', { ring: 'good' })],
-  [C('║', { fg: '#2a6fb0', bg: '#e8f2fb' }), C('4', { ring: 'good' }), C('║', { fg: '#2a6fb0', bg: '#e8f2fb' })],
-  [C('2', { ring: 'good' }), C('═', { fg: '#2a6fb0', bg: '#e8f2fb' }), C('3', { ring: 'good' })],
+  [C('3', { ring: 'good' }), C('═', { fg: '#2a6fb0', bg: '#e8f2fb' }), C('3', { ring: 'good' })],
+  [C('│', { fg: '#2a6fb0', bg: '#e8f2fb' }), C(''), C('│', { fg: '#2a6fb0', bg: '#e8f2fb' })],
+  [C('2', { ring: 'good' }), C('─', { fg: '#2a6fb0', bg: '#e8f2fb' }), C('2', { ring: 'good' })],
 ];
 const BRIDGES = {
   en: [

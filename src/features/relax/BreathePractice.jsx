@@ -148,23 +148,24 @@ export default function BreathePractice({ onBack }) {
     else if (ph.a === 'out') target = 0.45;
     lastScaleRef.current = target;
     setCircle({ scale: target, dur: ph.a === 'hold' ? 0.25 : ph.s });
-    const id = setTimeout(() => setPhaseIdx((i) => {
-      const next = (i + 1) % pattern.phases.length;
+    const id = setTimeout(() => {
+      const next = (phaseIdx + 1) % pattern.phases.length;
       if (next === 0) setCycles((c) => c + 1);
-      return next;
-    }), ph.s * 1000);
+      setPhaseIdx(next);
+    }, ph.s * 1000);
     return () => clearTimeout(id);
   }, [phase, phaseIdx, pattern]);
 
   // session countdown
   useEffect(() => {
     if (phase !== 'run') return undefined;
-    const id = setInterval(() => setRemaining((r) => {
-      if (r <= 1) { setPhase('after'); return 0; }
-      return r - 1;
-    }), 1000);
+    const id = setInterval(() => setRemaining((r) => Math.max(0, r - 1)), 1000);
     return () => clearInterval(id);
   }, [phase]);
+
+  useEffect(() => {
+    if (phase === 'run' && remaining <= 0) setPhase('after');
+  }, [phase, remaining]);
 
   const restart = useCallback(() => {
     playSfx?.('click');

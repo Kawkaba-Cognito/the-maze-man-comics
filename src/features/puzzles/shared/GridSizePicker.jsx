@@ -49,21 +49,36 @@ export function PuzzleHint({ children }) {
   return <p className="ct-puzzle-hint">{children}</p>;
 }
 
-export function PuzzleWinBanner({ t, moves, elapsed, onPlayAgain, onChangeSize, playSfx, reward: rewardProp, isAr: isArProp }) {
+export function PuzzleWinBanner({
+  t,
+  moves,
+  elapsed,
+  onPlayAgain,
+  onChangeSize,
+  playSfx,
+  reward: rewardProp,
+  isAr: isArProp,
+  puzzleId = 'puzzle',
+  size = 4,
+  basePoints = 12,
+  awardBase = false,
+}) {
   const ctx = usePuzzleFrame();
   const { currentLang, awardPoints } = useApp();
   const isAr = isArProp ?? ctx?.isAr ?? (currentLang === 'ar');
+  const handleChangeSize = onChangeSize ?? ctx?.returnToHub;
   const [standaloneReward, setStandaloneReward] = useState(null);
   const recordedRef = React.useRef(false);
 
   useEffect(() => {
     if (rewardProp || ctx?.hasFrame || recordedRef.current) return undefined;
     recordedRef.current = true;
-    const rec = recordPuzzleReward({ puzzleId: 'puzzle', size: 4, elapsed: elapsed ?? 45, moves, basePoints: 12 });
-    if (rec.extraBonusPoints > 0) awardPoints?.(rec.extraBonusPoints);
+    const rec = recordPuzzleReward({ puzzleId, size, elapsed: elapsed ?? 45, moves, basePoints });
+    const pts = (awardBase ? basePoints : 0) + (rec.extraBonusPoints || 0);
+    if (pts > 0) awardPoints?.(pts);
     setStandaloneReward(rec);
     return undefined;
-  }, [rewardProp, ctx?.hasFrame, elapsed, moves, awardPoints]);
+  }, [rewardProp, ctx?.hasFrame, puzzleId, size, elapsed, moves, basePoints, awardBase, awardPoints]);
 
   const reward = rewardProp ?? ctx?.winReward ?? standaloneReward;
   const stars = reward?.stars ?? 3;
@@ -132,7 +147,7 @@ export function PuzzleWinBanner({ t, moves, elapsed, onPlayAgain, onChangeSize, 
           className="ct-training-btn ct-training-btn--ghost"
           onClick={() => {
             playSfx('click');
-            onChangeSize();
+            handleChangeSize?.();
           }}
         >
           {t.changeSize}

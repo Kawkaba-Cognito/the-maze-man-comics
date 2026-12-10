@@ -97,7 +97,7 @@ export default function BridgesPuzzle({ onBack, onSolved }) {
 
   const onIslandTap = useCallback(
     (id) => {
-      if (solved || !displayState) return;
+      if ((solved && !trialMode) || !displayState) return;
       if (selected == null) {
         setSelected(id);
         playSfx('click');
@@ -209,12 +209,25 @@ export default function BridgesPuzzle({ onBack, onSolved }) {
         menuAriaLabel={t.menu}
       />
       <div className="ct-puzzle-play-body">
-        {!trialMode ? (
+        {!trialMode && !solved ? (
           <PuzzleHint>
             {isAr
               ? 'اضغط جزيرة ثم جارتها لإضافة جسر (اضغط ثانيةً لجسرٍ مزدوج). الأرقام = عدد الجسور.'
               : 'Tap an island, then a neighbour to add a bridge (tap again for a double). Numbers = bridge count.'}
           </PuzzleHint>
+        ) : null}
+        {!trialMode && solved ? (
+          <PuzzleWinBanner
+            t={t}
+            moves={moves}
+            elapsed={elapsed}
+            playSfx={playSfx}
+            puzzleId={PUZZLE_ID}
+            size={size}
+            basePoints={puzzleWinPoints(size, CONFIG.sizes)}
+            onPlayAgain={() => newGame(size)}
+            onChangeSize={() => setScreen('hub')}
+          />
         ) : null}
         {displayState ? (
           <BridgesBoard state={displayState} selected={selected} solved={solved && !trialMode} onIslandTap={onIslandTap} />
@@ -222,30 +235,19 @@ export default function BridgesPuzzle({ onBack, onSolved }) {
         {trialMode && practiceHint ? (
           <PuzzleToolbar t={t} playSfx={playSfx} hint={practiceHint} hintOnly />
         ) : null}
-        {!trialMode ? (
+        {!trialMode && !solved ? (
           <>
             <div className="ct-puzzle-stats">
               <span>{t.moves(moves)}</span>
               <span>{t.time(elapsed)}</span>
             </div>
-            {!solved ? (
-              <PuzzleToolbar
-                t={t}
-                playSfx={playSfx}
-                onNew={() => newGame(size)}
-                onReset={() => { setState((s) => (s ? resetBridges(s) : s)); setSelected(null); setMoves(0); }}
-                hint={makeHint({ points, spendPoints, solved, state, setState, hintReveal })}
-              />
-            ) : (
-              <PuzzleWinBanner
-                t={t}
-                moves={moves}
-                elapsed={elapsed}
-                playSfx={playSfx}
-                onPlayAgain={() => newGame(size)}
-                onChangeSize={() => setScreen('hub')}
-              />
-            )}
+            <PuzzleToolbar
+              t={t}
+              playSfx={playSfx}
+              onNew={() => newGame(size)}
+              onReset={() => { setState((s) => (s ? resetBridges(s) : s)); setSelected(null); setMoves(0); }}
+              hint={makeHint({ points, spendPoints, solved, state, setState, hintReveal })}
+            />
           </>
         ) : null}
       </div>

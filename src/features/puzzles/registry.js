@@ -77,7 +77,7 @@ const kenken = {
   desc: 'Math cages plus Latin-square logic.',
   descAr: 'أقفاص حسابية مع منطق الصفوف والأعمدة.',
   accent: '#d47a4a',
-  sizes: [4, 5, 6],
+  sizes: [4, 5, 6, 7],
   loader: () => import('./games/kenken'),
 };
 

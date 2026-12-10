@@ -5,7 +5,8 @@ import { PUZZLE_UI } from '../../shared/puzzleStrings';
 import { createRng, randomSeed } from '../../shared/rng';
 import GridSizePicker, { PuzzleHint, PuzzleWinBanner, PuzzleToolbar } from '../../shared/GridSizePicker';
 import { TrainingMenuBar, TrainingPlayHeader } from '../../../training/shared/TrainingChrome';
-import { makeFlow, isFlowSolved, FLOW_COLORS } from './flowEngine';
+import { makeFlow, isFlowSolved, colorConnected, FLOW_COLORS } from './flowEngine';
+import { puzzleWinPoints } from '../../../../lib/points';
 
 /*
  * Flow — connect each pair of coloured dots with a path; paths can't cross and
@@ -56,7 +57,7 @@ export default function FlowGame({ onBack }) {
     return () => clearInterval(id);
   }, [screen, solved]);
 
-  const checkSolved = (o) => { if (puzzle && isFlowSolved(o, puzzle.dots, puzzle.colors, puzzle.N)) { setSolved(true); playSfx?.('win'); awardPoints?.(10 + size); } };
+  const checkSolved = (o) => { if (puzzle && isFlowSolved(o, puzzle.dots, puzzle.colors, puzzle.N)) { setSolved(true); playSfx?.('win'); awardPoints?.(puzzleWinPoints(size, CONFIG.sizes)); } };
 
   const cellAt = (e) => {
     const g = gridRef.current; if (!g || !puzzle) return -1;
@@ -92,16 +93,58 @@ export default function FlowGame({ onBack }) {
     const d = drawRef.current;
     if (!d || d.closed || cell < 0) return;
     const { color, last } = d;
-    if (cell === last || !adj(last, cell, puzzle.N)) return;
+    if (cell === last) return;
+    const N = puzzle.N;
+    const r0 = Math.floor(last / N); const c0 = last % N;
+    const r1 = Math.floor(cell / N); const c1 = cell % N;
+    const dist = Math.abs(r1 - r0) + Math.abs(c1 - c0);
+    if (dist > 2) return;
+    const steps = [cell];
+    if (dist === 2) {
+      let mid = -1;
+      if (r0 === r1 || c0 === c1) {
+        mid = Math.trunc((r0 + r1) / 2) * N + Math.trunc((c0 + c1) / 2);
+      } else {
+        const m1 = r0 * N + c1;
+        const m2 = r1 * N + c0;
+        const canEnter = (m) => dotMap[m] < 0 || dotMap[m] === color;
+        if (owner[m1] < 0 && canEnter(m1)) mid = m1;
+        else if (owner[m2] < 0 && canEnter(m2)) mid = m2;
+        else if (canEnter(m1)) mid = m1;
+        else if (canEnter(m2)) mid = m2;
+      }
+      if (mid < 0) return;
+      steps.unshift(mid);
+    }
     const p = pathsRef.current[color];
     const o = owner.slice();
-    if (p.length >= 2 && cell === p[p.length - 2]) { const removed = p.pop(); if (!isDot(removed)) o[removed] = -1; d.last = cell; setOwner(o); return; }
-    const dm = dotMap[cell];
-    if (dm >= 0 && dm !== color) return;
-    if (o[cell] === color && !(dm === color && cell !== p[0])) return;
-    if (dm === color && cell !== p[0]) { p.push(cell); o[cell] = color; d.last = cell; d.closed = true; setOwner(o); playSfx?.('collect'); checkSolved(o); return; }
-    if (o[cell] >= 0 && o[cell] !== color) { const oc = o[cell]; const op = pathsRef.current[oc]; const oix = op.indexOf(cell); if (oix >= 0) { for (let i = oix; i < op.length; i++) if (!isDot(op[i])) o[op[i]] = -1; pathsRef.current[oc] = op.slice(0, oix); } }
-    p.push(cell); o[cell] = color; d.last = cell; setOwner(o); checkSolved(o);
+    for (const sc of steps) {
+      if (d.closed || !adj(d.last, sc, N)) break;
+      if (p.length >= 2 && sc === p[p.length - 2]) {
+        const removed = p.pop();
+        if (!isDot(removed)) o[removed] = -1;
+        d.last = sc;
+        continue;
+      }
+      const dm = dotMap[sc];
+      if (dm >= 0 && dm !== color) break;
+      if (o[sc] === color && !(dm === color && sc !== p[0])) break;
+      if (dm === color && sc !== p[0]) {
+        p.push(sc); o[sc] = color; d.last = sc; d.closed = true;
+        playSfx?.('collect');
+        break;
+      }
+      if (o[sc] >= 0 && o[sc] !== color) {
+        const oc = o[sc]; const op = pathsRef.current[oc]; const oix = op.indexOf(sc);
+        if (oix >= 0) {
+          for (let i = oix; i < op.length; i++) if (!isDot(op[i])) o[op[i]] = -1;
+          pathsRef.current[oc] = op.slice(0, oix);
+        }
+      }
+      p.push(sc); o[sc] = color; d.last = sc;
+    }
+    setOwner(o);
+    checkSolved(o);
   };
   const endDraw = () => { drawRef.current = null; };
 
@@ -127,19 +170,32 @@ export default function FlowGame({ onBack }) {
 
   // ── PLAY ──
   const N = puzzle.N;
-  const connectedCount = puzzle.dots.filter((dots, c) => { const pp = pathsRef.current[c]; return pp && pp.length && owner[dots[0]] === c && pp[pp.length - 1] === dots[1]; }).length;
+  const connectedCount = puzzle.dots.filter((_, c) => colorConnected(owner, puzzle.dots, c, N)).length;
 
   return (
     <div className="ct-puzzle-screen ct-puzzle-screen--play">
       <TrainingPlayHeader isAr={isAr} title={isAr ? CONFIG.nameAr : CONFIG.name} subtitle={t.gridLabel(N)} menuAriaLabel={t.menu} playSfx={playSfx} onMenu={() => setScreen('hub')} />
       <div className="ct-puzzle-play-body" style={{ justifyContent: 'flex-start', gap: 10, paddingTop: 12, overflowY: 'auto' }}>
-        <PuzzleHint>{isAr ? 'اسحب من نقطة لتصل بين كل لونين دون تقاطع، واملأ كل الخانات.' : 'Drag from a dot to connect each colour pair without crossing — fill every cell.'}</PuzzleHint>
+        {!solved ? (
+          <PuzzleHint>{isAr ? 'اسحب من نقطة لتصل بين كل لونين دون تقاطع، واملأ كل الخانات.' : 'Drag from a dot to connect each colour pair without crossing — fill every cell.'}</PuzzleHint>
+        ) : (
+          <PuzzleWinBanner
+            t={t}
+            elapsed={elapsed}
+            playSfx={playSfx}
+            puzzleId="flow"
+            size={N}
+            basePoints={puzzleWinPoints(size, CONFIG.sizes)}
+            onPlayAgain={() => newGame(N)}
+            onChangeSize={() => setScreen('hub')}
+          />
+        )}
         <div className="ct-puzzle-grid-wrap">
           <div ref={gridRef} className="ct-flow-board"
-            style={{ display: 'grid', gridTemplateColumns: `repeat(${N}, 1fr)`, width: 'min(90vw, 440px)', background: '#fffdf8', border: '2px solid #cdbfa6', borderRadius: 12, overflow: 'hidden', boxShadow: '3px 3px 0 rgba(26,18,8,0.12)', touchAction: 'none', userSelect: 'none', margin: '0 auto' }}
-            onPointerDown={(e) => { e.preventDefault(); startDraw(cellAt(e)); }}
+            style={{ direction: 'ltr', display: 'grid', gridTemplateColumns: `repeat(${N}, 1fr)`, width: 'min(90vw, 440px)', background: '#fffdf8', border: '2px solid #cdbfa6', borderRadius: 12, overflow: 'hidden', boxShadow: '3px 3px 0 rgba(26,18,8,0.12)', touchAction: 'none', userSelect: 'none', margin: '0 auto' }}
+            onPointerDown={(e) => { e.preventDefault(); e.currentTarget.setPointerCapture?.(e.pointerId); startDraw(cellAt(e)); }}
             onPointerMove={(e) => { if (drawRef.current) stepTo(cellAt(e)); }}
-            onPointerUp={endDraw} onPointerLeave={endDraw} onPointerCancel={endDraw}
+            onPointerUp={endDraw} onPointerCancel={endDraw}
           >
             {owner.map((own, i) => {
               const r = Math.floor(i / N); const c = i % N;
@@ -154,15 +210,15 @@ export default function FlowGame({ onBack }) {
             })}
           </div>
         </div>
-        <div className="ct-puzzle-stats">
-          <span>{isAr ? `موصول ${connectedCount}/${puzzle.colors}` : `Connected ${connectedCount}/${puzzle.colors}`}</span>
-          <span>{t.time(elapsed)}</span>
-        </div>
         {!solved ? (
-          <PuzzleToolbar t={t} playSfx={playSfx} onNew={() => newGame(N)} onReset={clearBoard} />
-        ) : (
-          <PuzzleWinBanner t={t} elapsed={elapsed} playSfx={playSfx} onPlayAgain={() => newGame(N)} onChangeSize={() => setScreen('hub')} />
-        )}
+          <>
+            <div className="ct-puzzle-stats">
+              <span>{isAr ? `موصول ${connectedCount}/${puzzle.colors}` : `Connected ${connectedCount}/${puzzle.colors}`}</span>
+              <span>{t.time(elapsed)}</span>
+            </div>
+            <PuzzleToolbar t={t} playSfx={playSfx} onNew={() => newGame(N)} onReset={clearBoard} />
+          </>
+        ) : null}
       </div>
     </div>
   );

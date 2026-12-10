@@ -110,7 +110,7 @@ export default function PuzzleScreenFrame({
       })
     : null;
 
-  const frameCtx = { onboarding, trialMode, winReward, isAr, hasFrame: true };
+  const frameCtx = { onboarding, trialMode, winReward, isAr, hasFrame: true, returnToHub: () => setScreen('hub') };
 
   if (view === 'hub') {
     return (

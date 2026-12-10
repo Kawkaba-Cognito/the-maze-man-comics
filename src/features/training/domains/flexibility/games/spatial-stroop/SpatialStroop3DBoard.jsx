@@ -24,8 +24,8 @@ import '../../../../shared/c3dProto.css';
  * The response pads are painted the SAME two hues, so the colour->side mapping
  * the rule asks for is visible on the buttons instead of only in a hint line.
  */
-const STIMULUS_HEX = { blue: intOf(GAME_STIMULUS[0]), amber: intOf(GAME_STIMULUS[1]) };
-const STIMULUS_CSS = { blue: GAME_STIMULUS[0], amber: GAME_STIMULUS[1] };
+const STIMULUS_HEX = { blue: intOf(GAME_STIMULUS[0]), amber: intOf(GAME_STIMULUS[3]) };
+const STIMULUS_CSS = { blue: GAME_STIMULUS[0], amber: GAME_STIMULUS[3] };
 /** Left/right response pads. Same hues as the colour rule, deliberately. */
 const SIDE_HEX = { left: STIMULUS_HEX.blue, right: STIMULUS_HEX.amber };
 const SIDE_CSS = { left: STIMULUS_CSS.blue, right: STIMULUS_CSS.amber };

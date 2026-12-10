@@ -51,18 +51,22 @@ function KenKenGrid({
               );
               const isLeader = leader?.[0] === r && leader?.[1] === c;
               const diff = (rr, cc) => rr < 0 || rr >= gridSize || cc < 0 || cc >= gridSize || active.cageMap[rr][cc] !== cageId;
-              const edge = (cond) => (cond ? '2.5px solid var(--pz-ink, #17243d)' : '1px solid rgba(23,36,61,0.16)');
+              const edgeT = diff(r - 1, c);
+              const edgeB = diff(r + 1, c);
+              const edgeL = diff(r, c - 1);
+              const edgeR = diff(r, c + 1);
+              const edge = (cond) => (cond ? '2.5px solid #2B2118' : '1px solid rgba(43, 33, 24, 0.16)');
               return (
                 <button
                   key={`${r}-${c}`}
                   type="button"
-                  className={`ct-puzzle-cell ct-puzzle-cell--num ct-puzzle-cell--kenken${selected?.[0] === r && selected?.[1] === c ? ' ct-puzzle-cell--selected' : ''}${conflicts.has(`${r}-${c}`) ? ' ct-puzzle-cell--err-soft' : ''}`}
+                  className={`ct-puzzle-cell ct-puzzle-cell--num ct-puzzle-cell--kenken${selected?.[0] === r && selected?.[1] === c ? ' ct-puzzle-cell--selected' : ''}${conflicts.has(`${r}-${c}`) ? ' ct-puzzle-cell--err-soft' : ''}${edgeT ? ' is-cage-t' : ''}${edgeB ? ' is-cage-b' : ''}${edgeL ? ' is-cage-l' : ''}${edgeR ? ' is-cage-r' : ''}`}
                   disabled={solved && !grid.trialMode}
                   style={{
-                    borderTop: edge(diff(r - 1, c)),
-                    borderBottom: edge(diff(r + 1, c)),
-                    borderLeft: edge(diff(r, c - 1)),
-                    borderRight: edge(diff(r, c + 1)),
+                    borderTop: edge(edgeT),
+                    borderBottom: edge(edgeB),
+                    borderLeft: edge(edgeL),
+                    borderRight: edge(edgeR),
                   }}
                   onClick={() => {
                     playSfx('click');

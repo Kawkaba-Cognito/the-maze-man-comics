@@ -10,6 +10,32 @@ import { createDrawer } from '../_shared/drawWithoutRepeat';
 const ACCENT = '#5a9fd4';
 const spectrumDrawer = createDrawer('mm_group_wavelength_spectra_v1', { maxRecent: 180 });
 
+function ScaleBar({ target, guess, showTarget, showGuess, L, R }) {
+  return (
+    <div className="gc-scale" dir="ltr" style={{ width: '100%', maxWidth: 360 }}>
+      <div className="gc-scale-track" style={{
+        position: 'relative', height: 46, borderRadius: 12, overflow: 'hidden', border: '2px solid #e3d6c4',
+        background: 'linear-gradient(90deg, #dce6ee 0%, #eef2f0 50%, #f4e6d6 100%)',
+      }}>
+        {showTarget && (
+          <>
+            <div style={{ position: 'absolute', top: 0, bottom: 0, left: `${target - 18}%`, width: '36%', background: 'rgba(90,159,212,0.20)' }} />
+            <div style={{ position: 'absolute', top: 0, bottom: 0, left: `${target - 11}%`, width: '22%', background: 'rgba(90,159,212,0.38)' }} />
+            <div style={{ position: 'absolute', top: 0, bottom: 0, left: `${target - 5}%`, width: '10%', background: 'rgba(232,172,78,0.75)' }} />
+            <div style={{ position: 'absolute', top: -3, bottom: -3, left: `${target}%`, width: 3, background: '#b9842f', transform: 'translateX(-50%)' }} />
+          </>
+        )}
+        {showGuess && (
+          <div className="gc-scale-guess" style={{ position: 'absolute', top: -6, bottom: -6, left: `${guess}%`, width: 4, background: '#c0433d', transform: 'translateX(-50%)' }} />
+        )}
+      </div>
+      <div style={{ display: 'flex', justifyContent: 'space-between', marginTop: 8, fontSize: 13, fontWeight: 800, color: 'var(--pz-muted, #5b687d)' }}>
+        <span>◄ {L}</span><span>{R} ►</span>
+      </div>
+    </div>
+  );
+}
+
 export default function WavelengthGame({ onBack }) {
   const { currentLang, playSfx } = useApp();
   const isAr = currentLang === 'ar';
@@ -74,30 +100,6 @@ export default function WavelengthGame({ onBack }) {
   const L = isAr ? spectrum.l.ar : spectrum.l.en;
   const R = isAr ? spectrum.r.ar : spectrum.r.en;
 
-  const Bar = ({ showTarget, showGuess }) => (
-    <div className="gc-scale" style={{ width: '100%', maxWidth: 360 }}>
-      <div className="gc-scale-track" style={{
-        position: 'relative', height: 46, borderRadius: 12, overflow: 'hidden', border: '2px solid #e3d6c4',
-        background: 'linear-gradient(90deg, #dce6ee 0%, #eef2f0 50%, #f4e6d6 100%)',
-      }}>
-        {showTarget && (
-          <>
-            <div style={{ position: 'absolute', top: 0, bottom: 0, left: `${target - 18}%`, width: '36%', background: 'rgba(90,159,212,0.20)' }} />
-            <div style={{ position: 'absolute', top: 0, bottom: 0, left: `${target - 11}%`, width: '22%', background: 'rgba(90,159,212,0.38)' }} />
-            <div style={{ position: 'absolute', top: 0, bottom: 0, left: `${target - 5}%`, width: '10%', background: 'rgba(232,172,78,0.75)' }} />
-            <div style={{ position: 'absolute', top: -3, bottom: -3, left: `${target}%`, width: 3, background: '#b9842f', transform: 'translateX(-50%)' }} />
-          </>
-        )}
-        {showGuess && (
-          <div className="gc-scale-guess" style={{ position: 'absolute', top: -6, bottom: -6, left: `${guess}%`, width: 4, background: '#c0433d', transform: 'translateX(-50%)' }} />
-        )}
-      </div>
-      <div style={{ display: 'flex', justifyContent: 'space-between', marginTop: 8, fontSize: 13, fontWeight: 800, color: 'var(--pz-muted, #5b687d)' }}>
-        <span>◄ {L}</span><span>{R} ►</span>
-      </div>
-    </div>
-  );
-
   return (
     <GroupShell
       isAr={isAr}
@@ -156,7 +158,7 @@ export default function WavelengthGame({ onBack }) {
         <>
           <div className="gc-handoff-kicker">{t.psychicL}: {psychicName}</div>
           <div style={{ color: '#b5453f', fontWeight: 800 }}>🔒 {t.onlyYou}</div>
-          <Bar showTarget showGuess={false} />
+          <ScaleBar target={target} guess={guess} showTarget showGuess={false} L={L} R={R} />
           <div style={{ fontWeight: 700, fontSize: '1.05rem' }}>{t.clueInstr}</div>
           <button type="button" className="gc-btn" onClick={() => { playSfx?.('click'); setPhase('guess'); }}>{t.hidePass} ›</button>
         </>
@@ -165,16 +167,18 @@ export default function WavelengthGame({ onBack }) {
       {phase === 'guess' && (
         <>
           <div style={{ fontWeight: 700, fontSize: '1.05rem' }}>{t.dialInstr}</div>
-          <Bar showTarget={false} showGuess />
-          <input
-            className="gc-scale-input"
-            type="range"
-            min="0"
-            max="100"
-            value={guess}
-            onChange={(e) => setGuess(Number(e.target.value))}
-            style={{ width: '100%', maxWidth: 360, height: 34, accentColor: ACCENT }}
-          />
+          <ScaleBar target={target} guess={guess} showTarget={false} showGuess L={L} R={R} />
+          <div dir="ltr" style={{ width: '100%', maxWidth: 360 }}>
+            <input
+              className="gc-scale-input"
+              type="range"
+              min="0"
+              max="100"
+              value={guess}
+              onChange={(e) => setGuess(Number(e.target.value))}
+              style={{ width: '100%', height: 34, accentColor: ACCENT }}
+            />
+          </div>
           <button type="button" className="gc-btn" onClick={lockIn}>{t.lockIn}</button>
         </>
       )}
@@ -186,7 +190,7 @@ export default function WavelengthGame({ onBack }) {
             color: lastPts >= 3 ? '#2e8b57' : lastPts === 0 ? '#c0433d' : '#8a7f6f',
           }}>{bandLabel}</div>
           <div style={{ fontWeight: 800 }}>+{lastPts} {t.pts}</div>
-          <Bar showTarget showGuess />
+          <ScaleBar target={target} guess={guess} showTarget showGuess L={L} R={R} />
           <div className="gc-btn-col">
             <button
               type="button"

@@ -123,7 +123,19 @@ export default function CrownsPuzzle({ onBack }) {
         onMenu={() => { if (trialMode) onboarding.skipTrials(); else setScreen('hub'); }} onTutorial={openTutorial} tutorialAriaLabel={tutLabels.howToPlay}
         playSfx={playSfx} menuAriaLabel={t.menu} />
       <div className="ct-puzzle-play-body">
-        {!trialMode ? (
+        {!trialMode && solved ? (
+          <PuzzleWinBanner
+            t={t}
+            elapsed={elapsed}
+            playSfx={playSfx}
+            puzzleId={PUZZLE_ID}
+            size={size}
+            basePoints={puzzleWinPoints(size, CONFIG.sizes)}
+            onPlayAgain={() => newGame(size)}
+            onChangeSize={() => setScreen('hub')}
+          />
+        ) : null}
+        {!trialMode && !solved ? (
           <PuzzleHint>
             {isAr
               ? 'اضغط للتبديل: فارغ ← × ← 👑. تاجٌ واحد لكل صف وعمود ولون، ولا تاجان متجاوران.'
@@ -174,16 +186,11 @@ export default function CrownsPuzzle({ onBack }) {
         {trialMode && practiceHint ? (
           <PuzzleToolbar t={t} playSfx={playSfx} hint={practiceHint} hintOnly />
         ) : null}
-        {!trialMode ? (
+        {!trialMode && !solved ? (
           <>
             <div className="ct-puzzle-stats"><span>{t.time(elapsed)}</span></div>
-            {!solved ? (
-              <PuzzleToolbar t={t} playSfx={playSfx} onNew={() => newGame(size)} onReset={() => setState((s) => resetCrowns(s))}
-                hint={makeHint({ points, spendPoints, solved, state, setState, hintReveal })} />
-            ) : (
-              <PuzzleWinBanner t={t} elapsed={elapsed} playSfx={playSfx}
-                onPlayAgain={() => newGame(size)} onChangeSize={() => setScreen('hub')} />
-            )}
+            <PuzzleToolbar t={t} playSfx={playSfx} onNew={() => newGame(size)} onReset={() => setState((s) => resetCrowns(s))}
+              hint={makeHint({ points, spendPoints, solved, state, setState, hintReveal })} />
           </>
         ) : null}
       </div>

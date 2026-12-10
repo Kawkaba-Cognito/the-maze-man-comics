@@ -188,7 +188,7 @@ export function GatekeeperEngine({
     if (!gate || phase !== 'probe' || probesLeft <= 0) return;
     if (stamped.some((s) => cardKey(s.card) === cardKey(card))) return;
     const ok = lawHolds(gate.law, card);
-    if (coachOpenRef.current) freeProbesRef.current += 1;
+    if (coachOpenRef.current && freeProbesRef.current < 1) freeProbesRef.current = 1;
     const before = alive.length;
     const after = survivors(gate.space, [...stamped.map((s) => s.card), card], [...stamped.map((s) => s.ok), ok]).length;
     infoRef.current.sum += informationOf(before, after);
@@ -226,15 +226,20 @@ export function GatekeeperEngine({
     else { setSeals((s) => s - 1); playSfx?.('error'); }
   };
 
+  const finishingRef = useRef(false);
+
   const advance = () => {
     playSfx?.('click');
     const lost = seals <= 0;
-    if (lost || gateNo >= totalGates) { setDone(true); return; }
+    if (lost || gateNo >= totalGates) { finishingRef.current = false; setDone(true); return; }
     setGateNo((n) => n + 1);
+    setLensLeft(cfgFor().lenses ?? 1);
     dealGate();
   };
 
   const finishRun = useCallback(() => {
+    if (finishingRef.current) return;
+    finishingRef.current = true;
     playSfx?.('click');
     const won = seals > 0 && levelPassed(cleared, totalGates);
     const sharp = infoRef.current.n ? infoRef.current.sum / infoRef.current.n : 0;
@@ -256,19 +261,14 @@ export function GatekeeperEngine({
     if (cleared > 0) { stageRef.current += 1; awardPoints?.(3); }
     else stageRef.current = Math.max(0, stageRef.current - 1);
     bestRef.current = Math.max(bestRef.current, stageRef.current);
-    // ⚠ EVERY per-gate budget has to be restocked here. The mount effect above
-    // runs exactly once — survival is one continuous mount, because ModeShell
-    // holds freeSeedRef steady for the whole run so the engine's key never
-    // changes. lensLeft was missing from this list, so the Lens went dead from
-    // round 2 to the end of an endless run, and lensUsed then banked a lens
-    // spent on every gate where the button was disabled.
-    // Read stageRef AFTER the ladder moves, so this is the incoming gate's cfg.
+    infoRef.current = { sum: 0, n: 0 };
     const nextCfg = cfgFor();
     setCleared(0);
     setGateNo(1);
     setSeals(nextCfg.seals ?? SEALS);
     setLensLeft(nextCfg.lenses ?? 1);
     setDone(false);
+    finishingRef.current = false;
     dealGate();
   }, [mode, seals, cleared, totalGates, onResult, t, playSfx, awardPoints, level, dealGate, cfgFor, gateNo]);
 

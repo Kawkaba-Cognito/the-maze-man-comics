@@ -1057,7 +1057,7 @@ html[data-home-theme] .pz-studio-game .ct-kenken-legend * {
 }
 
 /* Mobile-friendly NumberPad (>=44px tap targets, no edge clip) */
-html[data-home-theme] .pz-studio-game .ct-puzzle-numpad {
+html[data-home-theme] .pz-studio-game .ct-puzzle-numberpad {
   max-width: min(94vw, 380px) !important;
   margin-inline: auto !important;
   padding-inline: 6px !important;
@@ -2451,14 +2451,13 @@ html[data-home-theme] .pz-studio-game .gc-root,
 .pz-studio-game .gc-input,
 .pz-studio-game .gc-player-input,
 .pz-studio-game input[type='text'] {
-  background: #131F48 !important;
-  border: 2px solid rgba(124, 176, 255, 0.38) !important;
-  color: #FFFFFF !important;
+  background: #FFFDF8 !important;
+  border: 2px solid #D4C1A3 !important;
+  color: #2B2118 !important;
   border-radius: 14px !important;
 }
 
 .pz-studio-game .gc-btn {
-  width: 100% !important;
   max-width: 380px !important;
   margin-inline: auto !important;
   background: linear-gradient(180deg, #56F88A 0%, #1CC451 100%) !important;
@@ -2955,7 +2954,6 @@ html[data-home-theme] .pz-studio-game .mm-tut-ready-heading,
 .pz-studio-game .gc-word,
 .pz-studio-game .gc-question,
 .pz-studio-game .gc-card,
-.pz-studio-game .gc-card *,
 .pz-studio-game .tw-bubble,
 .pz-studio-game .tw-set,
 .pz-studio-game .tw-set-name,
@@ -4180,4 +4178,250 @@ html body .duo-game-modal-host .ct-rh-win-card .ct-fq-btn-ghost {
   color: #FFFFFF !important;
   text-shadow: 0 1.5px 0 #0E6E2B !important;
   box-shadow: 0 4px 0 #0F7A30 !important;
+}
+
+
+/* ── 20. PUZZLE AUDIT FIXES (KENKEN CAGES, BRIDGES SVG, NONOGRAM, RTL & GROUP) */
+/* Solo Board Coordinate Locks (prevents RTL horizontal mirroring) */
+.pz-studio-game .ct-puzzle-grid--sudoku,
+.pz-studio-game .ct-puzzle-grid--kenken,
+.pz-studio-game .ct-puzzle-grid--kakuro,
+.pz-studio-game .ct-crowns-grid,
+.pz-studio-game .ct-flow-board,
+.pz-studio-game .ct-tangram-board,
+.pz-studio-game .ct-slide-board,
+.pz-studio-game .bb-board,
+.pz-studio-game .bb-piece,
+.pz-studio-game .bb-drag-ghost,
+.pz-studio-game .ct-puzzle-numberpad {
+  direction: ltr !important;
+}
+
+/* Explicit semantic RTL mirror for TrainingChrome Back buttons */
+[dir='rtl'] .ct-training-chrome-btn--back svg {
+  transform: scaleX(-1);
+}
+
+/* KenKen: flat continuous grid so 2.5px inline cage borders connect cleanly */
+html[data-home-theme] .pz-studio-game .ct-puzzle-grid--kenken {
+  gap: 0 !important;
+  padding: 6px !important;
+  background: #FFFDF8 !important;
+  border: 3px solid #2B2118 !important;
+  border-radius: 14px !important;
+  box-shadow: 0 6px 0 #C7B293, 0 14px 26px rgba(74, 54, 30, 0.14) !important;
+}
+
+html[data-home-theme] .pz-studio-game .ct-puzzle-grid--kenken .ct-puzzle-cell--kenken {
+  border-radius: 0 !important;
+  box-shadow: none !important;
+  background: #FFFDF8 !important;
+  color: #2B2118 !important;
+  border: 1px solid rgba(43, 33, 24, 0.18) !important;
+}
+
+html[data-home-theme] .pz-studio-game .ct-puzzle-grid--kenken .ct-puzzle-cell--kenken.is-cage-t {
+  border-top: 2.5px solid #2B2118 !important;
+}
+
+html[data-home-theme] .pz-studio-game .ct-puzzle-grid--kenken .ct-puzzle-cell--kenken.is-cage-b {
+  border-bottom: 2.5px solid #2B2118 !important;
+}
+
+html[data-home-theme] .pz-studio-game .ct-puzzle-grid--kenken .ct-puzzle-cell--kenken.is-cage-l {
+  border-left: 2.5px solid #2B2118 !important;
+}
+
+html[data-home-theme] .pz-studio-game .ct-puzzle-grid--kenken .ct-puzzle-cell--kenken.is-cage-r {
+  border-right: 2.5px solid #2B2118 !important;
+}
+
+html[data-home-theme] .pz-studio-game .ct-puzzle-grid--kenken .ct-puzzle-cell--kenken.ct-puzzle-cell--selected {
+  background: linear-gradient(180deg, #FFF6DA 0%, #F7DDB0 100%) !important;
+}
+
+html[data-home-theme] .pz-studio-game .ct-puzzle-grid--kenken .ct-puzzle-cell--kenken.ct-puzzle-cell--err-soft {
+  background: linear-gradient(180deg, #FEE2E2 0%, #FECACA 100%) !important;
+}
+
+/* Bridges: fix lightClayTheme stroke-width:2.5px SVG blowout + .ct-bridges-num typo */
+html[data-home-theme] .pz-studio-game .ct-bridges-isle {
+  fill: #FFFDF8 !important;
+  stroke: #2B2118 !important;
+  stroke-width: 0.075 !important;
+}
+
+html[data-home-theme] .pz-studio-game .ct-bridges-isle.is-done {
+  fill: #DCFCE7 !important;
+  stroke: #16A34A !important;
+}
+
+html[data-home-theme] .pz-studio-game .ct-bridges-isle.is-over {
+  fill: #FEE2E2 !important;
+  stroke: #DC2626 !important;
+}
+
+html[data-home-theme] .pz-studio-game .ct-bridges-isle.is-sel {
+  fill: #FEF3C7 !important;
+  stroke: #D97706 !important;
+  stroke-width: 0.105 !important;
+}
+
+html[data-home-theme] .pz-studio-game .ct-bridges-num {
+  fill: #2B2118 !important;
+  font-weight: 800 !important;
+}
+
+html[data-home-theme] .pz-studio-game .ct-bridges-line {
+  stroke: #2B2118 !important;
+  stroke-width: 0.11 !important;
+  stroke-linecap: round;
+}
+
+/* Nonogram: keep grid width identical to col-clues strip across breakpoints */
+html[data-home-theme] .pz-studio-game .ct-nonogram-board .ct-puzzle-grid--nonogram {
+  width: var(--nono-grid-w) !important;
+  max-width: var(--nono-grid-w) !important;
+  padding: 3px !important;
+  gap: 2px !important;
+  border: 2px solid #2B2118 !important;
+  border-radius: 12px !important;
+  background: #2B2118 !important;
+  box-shadow: 0 5px 0 #C7B293 !important;
+}
+
+html[data-home-theme] .pz-studio-game .ct-nonogram-col-clues {
+  width: var(--nono-grid-w) !important;
+  gap: 2px !important;
+  padding-inline: 3px;
+  box-sizing: border-box;
+}
+
+/* NumberPad Clear key & 1-row/2-row balance + error pill contrast + toolbar CTA */
+html[data-home-theme] .pz-studio-game .ct-puzzle-numkey--clear {
+  grid-column: span 1 !important;
+  background: linear-gradient(180deg, #FEE2E2 0%, #FECACA 100%) !important;
+  border: 2px solid #F87171 !important;
+  color: #991B1B !important;
+  box-shadow: 0 3px 0 #DC2626 !important;
+}
+
+html[data-home-theme] .pz-studio-game .ct-puzzle-error {
+  background: #FEE2E2 !important;
+  border: 2px solid #F87171 !important;
+  color: #991B1B !important;
+  font-weight: 800 !important;
+}
+
+html[data-home-theme] .pz-studio-game .ct-puzzle-cell--shaded {
+  color: rgba(255, 253, 248, 0.56) !important;
+}
+
+html[data-home-theme] .pz-studio-game .ct-puzzle-tool-btn--pri {
+  background: linear-gradient(180deg, #56F88A 0%, #1CC451 100%) !important;
+  border: 2px solid #AEFFC6 !important;
+  color: #FFFFFF !important;
+  text-shadow: 0 1.5px 0 #0E6E2B !important;
+  box-shadow: 0 4px 0 #0F7A30 !important;
+}
+
+html[data-home-theme] .pz-studio-game .bb-over {
+  background: linear-gradient(180deg, rgba(255, 253, 248, 0.96), rgba(244, 233, 214, 0.96)) !important;
+  color: #2B2118 !important;
+  border: 3px solid #D4C1A3 !important;
+  box-shadow: 0 12px 28px rgba(43, 33, 24, 0.25) !important;
+}
+
+html[data-home-theme] .pz-studio-game .bb-over-title {
+  color: #2B2118 !important;
+}
+
+html[data-home-theme] .pz-studio-game .bb-over-score {
+  color: #6B5844 !important;
+}
+
+/* Compact play-body vertical cadence so toolbar fits cleanly on 1280x720 */
+html[data-home-theme] .pz-studio-game .ct-puzzle-play-body {
+  padding-top: 6px !important;
+  padding-bottom: 18px !important;
+  gap: 8px !important;
+}
+
+html[data-home-theme] .pz-studio-game .ct-puzzle-hint {
+  margin-bottom: 2px !important;
+}
+
+html[data-home-theme] .pz-studio-game .ct-puzzle-numberpad {
+  margin-bottom: 6px !important;
+}
+
+/* Hub Category Cards on Warm Beige (overrides navy #182756 stage gradient) */
+html[data-home-theme] .lum-domain-card--illustrated .lum-card-stage {
+  background: linear-gradient(180deg, #FBF4E7 0%, #EFE2CA 100%) !important;
+  border-bottom: 2px solid #DFD0B8 !important;
+}
+
+/* Group Puzzles (specificity >= 0,3,0 beats puzzleStudioTheme .pz-studio-game.pz-theme-group) */
+html[data-home-theme] .pz-studio-game.pz-theme-group .gc-card,
+html[data-home-theme] .pz-studio-game.pz-theme-group .gc-player-row,
+html[data-home-theme] .pz-studio-game.pz-theme-group .gc-handoff {
+  background: linear-gradient(180deg, #FFFDF8 0%, #F4E9D6 100%) !important;
+  border: 2px solid #D4C1A3 !important;
+  box-shadow: 0 5px 0 #BFA988, 0 10px 20px rgba(74, 54, 30, 0.1) !important;
+  color: #2B2118 !important;
+}
+
+html[data-home-theme] .pz-studio-game.pz-theme-group .gc-player-input,
+html[data-home-theme] .pz-studio-game.pz-theme-group .gc-input {
+  background: #FFFDF8 !important;
+  border: 2px solid #D4C1A3 !important;
+  color: #2B2118 !important;
+}
+
+html[data-home-theme] .pz-studio-game.pz-theme-group .gc-pill,
+html[data-home-theme] .pz-studio-game.pz-theme-group .gc-chip,
+html[data-home-theme] .pz-studio-game.pz-theme-group .gc-back {
+  background: #FFFDF8 !important;
+  border: 2px solid #D4C1A3 !important;
+  color: #2B2118 !important;
+  box-shadow: 0 3px 0 #BFA988 !important;
+}
+
+html[data-home-theme] .pz-studio-game.pz-theme-group .gc-pill.on,
+html[data-home-theme] .pz-studio-game.pz-theme-group .gc-chip.on,
+html[data-home-theme] .pz-studio-game.pz-theme-group .tw-set.is-on {
+  background: linear-gradient(180deg, #FFF3B0 0%, #FDE047 100%) !important;
+  border-color: #D97706 !important;
+  color: #451A03 !important;
+  box-shadow: 0 4px 0 #B45309 !important;
+}
+
+html[data-home-theme] .pz-studio-game.pz-theme-group .gc-btn {
+  background: linear-gradient(180deg, #56F88A 0%, #1CC451 100%) !important;
+  border: 2px solid #AEFFC6 !important;
+  color: #FFFFFF !important;
+  text-shadow: 0 1.5px 0 #0E6E2B !important;
+  box-shadow: 0 4px 0 #0F7A30 !important;
+}
+
+html[data-home-theme] .pz-studio-game.pz-theme-group .gc-btn.gc-btn--ghost {
+  background: linear-gradient(180deg, #FFFDF8 0%, #EFE3CE 100%) !important;
+  border: 2px solid #CEBA9B !important;
+  color: #2B2118 !important;
+  text-shadow: none !important;
+  box-shadow: 0 4px 0 #B59F7E !important;
+}
+
+html[data-home-theme] .pz-studio-game.pz-theme-group .gc-btn.gc-btn--danger {
+  background: linear-gradient(180deg, #FF6B78 0%, #DC2626 100%) !important;
+  border: 2px solid #FCA5A5 !important;
+  color: #FFFFFF !important;
+  text-shadow: 0 1.5px 0 #7F1D1D !important;
+  box-shadow: 0 4px 0 #991B1B !important;
+}
+
+html[data-home-theme] .pz-studio-game.pz-theme-group .gc-btn:disabled {
+  opacity: 0.45 !important;
+  cursor: not-allowed !important;
+  box-shadow: 0 2px 0 rgba(0, 0, 0, 0.16) !important;
 }
